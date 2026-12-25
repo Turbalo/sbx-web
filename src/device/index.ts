@@ -1,4 +1,5 @@
 import type { Codec, Device, Key, Snapshot, Values } from '../contracts'
+import { t } from '../i18n'
 import { BatchGuard, StaleBatch } from './batch'
 import { grantedControl, HidLink, ReconciledError } from './hid'
 import { allows, orderSbx, reenumerates, sbxSwitch, settings, Simulator, validate, type Setting } from './model'
@@ -6,7 +7,7 @@ import { allows, orderSbx, reenumerates, sbxSwitch, settings, Simulator, validat
 type Session = HidLink | Simulator
 
 function describe(error: unknown) {
-  return error instanceof Error ? error.message : 'Ошибка связи с G6'
+  return error instanceof Error ? error.message : t('Could not communicate with the G6', 'Ошибка связи с G6')
 }
 
 function controller(codec?: Codec): Device {
@@ -32,7 +33,7 @@ function controller(codec?: Codec): Device {
   }
 
   function check(session: Session) {
-    if (current !== session) throw new Error('Предыдущий сеанс G6 завершён')
+    if (current !== session) throw new Error(t('The previous G6 session has ended', 'Предыдущий сеанс G6 завершён'))
   }
 
   function stop(error?: string) {
@@ -46,7 +47,7 @@ function controller(codec?: Codec): Device {
   }
 
   function connection() {
-    if (!codec) throw new Error('В симуляторе нет доступа к USB')
+    if (!codec) throw new Error(t('The simulator has no USB access', 'В симуляторе нет доступа к USB'))
     const link: HidLink = new HidLink(codec, {
       values: values => {
         if (link === current) update({ values: { ...state.values, ...values } })
@@ -92,7 +93,10 @@ function controller(codec?: Codec): Device {
       update({ values })
     }
     if (!settings.some(key => state.values[key] !== undefined)) {
-      throw new Error('G6 не ответила на запросы настроек. Проверьте права на HID и подключение')
+      throw new Error(t(
+        'The G6 did not respond to settings requests. Check HID permissions and the USB connection.',
+        'G6 не ответила на запросы настроек. Проверьте права на HID и подключение',
+      ))
     }
     needsRefresh = false
   }
@@ -121,14 +125,14 @@ function controller(codec?: Codec): Device {
   }
 
   function ready() {
-    if (state.busy) throw new Error('Дождитесь завершения предыдущей операции')
-    if (!current || state.status !== 'ready') throw new Error('Сначала подключите G6')
+    if (state.busy) throw new Error(t('Wait for the previous operation to finish', 'Дождитесь завершения предыдущей операции'))
+    if (!current || state.status !== 'ready') throw new Error(t('Connect the G6 first', 'Сначала подключите G6'))
     return current
   }
 
   async function start(demo: boolean, granted?: HIDDevice) {
     ++generation
-    if (state.busy) throw new Error('Подключение или настройка уже выполняется')
+    if (state.busy) throw new Error(t('Already connecting or applying settings', 'Подключение или настройка уже выполняется'))
     if (current && demo === state.demo) return
     const previous = current
     const session = demo ? new Simulator() : connection()
@@ -170,25 +174,31 @@ function controller(codec?: Codec): Device {
     },
     async apply(params) {
       const session = ready()
-      if (needsRefresh) throw new Error('Обновите настройки G6 перед следующей записью')
+      if (needsRefresh) throw new Error(t('Refresh the G6 settings before writing again', 'Обновите настройки G6 перед следующей записью'))
       const changes = orderSbx(validate(params))
       // Preset files may include mode metadata. The UI and add-ons must apply
       // these separately, even if another field happens to be a no-op.
       if (changes.length > 1 && changes.some(([key]) => key === 'output' || key === 'scout')) {
-        throw new Error('Выход и режим Scout необходимо менять отдельно')
+        throw new Error(t('Change the output and Scout Mode separately', 'Выход и режим Scout необходимо менять отдельно'))
       }
       const requested = Object.fromEntries(changes)
       if (requested.direct === 1 && state.values.spdifDirect !== 0) {
-        throw new Error('Перед включением Direct Mode проверьте и отдельно выключите S/PDIF Direct')
+        throw new Error(t(
+          'Check and turn off S/PDIF Direct before enabling Direct Mode.',
+          'Перед включением Direct Mode проверьте и отдельно выключите S/PDIF Direct',
+        ))
       }
       if (requested.spdifDirect === 1 && state.values.direct !== 0) {
-        throw new Error('Перед включением S/PDIF Direct отдельно выключите Direct Mode')
+        throw new Error(t(
+          'First turn off Direct Mode, then enable S/PDIF Direct.',
+          'Перед включением S/PDIF Direct отдельно выключите Direct Mode',
+        ))
       }
       const planned: Values = { ...state.values }
       const commands = changes.map(([key, value]) => {
         if (planned[key] === undefined || !allows(key, planned) ||
            (session instanceof HidLink && !codec!.writable.includes(key))) {
-          throw new Error('Недоступная настройка в текущем режиме G6 — ' + key)
+          throw new Error(t('Setting unavailable in the current G6 mode — ', 'Недоступная настройка в текущем режиме G6 — ') + key)
         }
         planned[key] = value
         const reports = session instanceof Simulator ? [] : codec!.write(key, value)
@@ -203,7 +213,7 @@ function controller(codec?: Codec): Device {
           check(session)
           guard?.check()
           if (state.values[key] === undefined || !allows(key, state.values)) {
-            throw new Error('Режим G6 изменился во время настройки')
+            throw new Error(t('The G6 mode changed while applying settings', 'Режим G6 изменился во время настройки'))
           }
           if (state.values[key] === value) continue
           if (session instanceof Simulator) {
@@ -240,7 +250,10 @@ function controller(codec?: Codec): Device {
         // already matching the preset before its first SET. Never retry a
         // write or announce success when the final combination doesn't hold.
         if (commands.some(({ key, value }) => sbxSwitch(key) && state.values[key] !== value)) {
-          throw new ReconciledError('G6 изменила связанные переключатели SBX. Проверьте итоговые значения эффектов')
+          throw new ReconciledError(t(
+            'The G6 changed linked SBX switches. Check which effects are enabled.',
+            'G6 изменила связанные переключатели SBX. Проверьте итоговые значения эффектов',
+          ))
         }
       }
       if (guard) listeners.add(guard.observe)

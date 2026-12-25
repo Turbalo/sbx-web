@@ -1,4 +1,5 @@
 import type { Device, Params, Snapshot, Values } from './contracts'
+import { t } from './i18n'
 import { label } from './presets'
 import { sbxEffects, sbxSwitch } from './device/model'
 
@@ -93,14 +94,14 @@ export class LiveWriter {
       if(s.demo!==start.demo||s.status!=='ready'||s.busy||
          modes.some(k=>s.values[k]!==start.values[k])||
          fields.some(k=>!s.writable.includes(k)||s.values[k]!==expected[k])){
-        throw Error('Состояние изменилось до записи. Проверьте текущие настройки.')
+        throw Error(t('The settings changed before the write. Check the current values.', 'Состояние изменилось до записи. Проверьте текущие настройки.'))
       }
       if(!fields.every(k=>same(k,s.values[k],p[k])))await this.device.apply(p)
       if(epoch!==this.generation)return
       const now=this.snapshot()
-      if(now.status!=='ready'||now.demo!==start.demo)throw Error('Связь с устройством потеряна.')
+      if(now.status!=='ready'||now.demo!==start.demo)throw Error(t('Lost connection to the device.', 'Связь с устройством потеряна.'))
       const missing=fields.filter(k=>!same(k,now.values[k],p[k]))
-      if(missing.length)throw Error('Не совпало при чтении — '+missing.map(k=>label[k]).join(', '))
+      if(missing.length)throw Error(t('The device returned different values for ', 'Не совпало при чтении — ')+missing.map(k=>label[k]).join(', '))
       this.expected=now.values
       this.inFlight=false
       if(this.pending){

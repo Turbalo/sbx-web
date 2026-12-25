@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { it, expect } from 'vitest'
 import { importFiles, emptyLibrary } from './index'
+import { setLanguage } from '../i18n'
 
 function readXml(xml: string) {
   const file = new File([xml],'user.config')
@@ -23,6 +24,13 @@ it('imports only the preset allowlist and leaves .NET values opaque', async () =
 })
 
 it('rejects unrecognised XML and DTDs', async () => {
-  await expect(readXml('<other/>')).rejects.toThrow()
-  await expect(readXml('<!DOCTYPE x><configuration/>')).rejects.toThrow()
+  await expect(readXml('<other/>')).rejects.toThrow('Invalid XML')
+  await expect(readXml('<!DOCTYPE x><configuration/>')).rejects.toThrow('DTD declarations')
+  try {
+    setLanguage('ru')
+    await expect(readXml('<other/>')).rejects.toThrow('Повреждён XML')
+    await expect(readXml('<!DOCTYPE x><configuration/>')).rejects.toThrow('DTD в user.config')
+  } finally {
+    setLanguage('en')
+  }
 })

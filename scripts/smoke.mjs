@@ -45,7 +45,7 @@ const trace = page => page.evaluate(()=>window.sbxTrace)
 const checked = async (page,name,expected) =>
   assert.equal(await control(page,name).getAttribute('aria-checked'),String(expected),name)
 let server, url
-async function openPage(records = null) {
+async function openPage(records = null, language = 'ru') {
   const page = await browser.newPage({viewport:{width:1366,height:768},serviceWorkers:'block'})
   watchDownloads(page)
   page.context().on('page',watchDownloads)
@@ -60,8 +60,11 @@ async function openPage(records = null) {
   // Always mask native HID before any application code, including on reload.
   // Demo and archive tests get an empty bus, with no chooser and no devices.
   await page.addInitScript(fakeUsb, records)
+  // Existing workflows also exercise the Russian localization. Leave a fresh
+  // profile untouched for the English default and persistence checks.
+  if(language==='ru')await page.addInitScript(()=>localStorage.setItem('sbx-web:language:v1','ru'))
   await page.goto(url)
-  await firstBand(page).waitFor()
+  await page.getByRole('slider',{name:language==='ru'?'31 Гц':'31 Hz',exact:true}).waitFor()
   await page.locator('.tools .btn:enabled').waitFor()
   return page
 }
@@ -84,6 +87,72 @@ async function readPanel(page) {
   assert.equal(values.length,58)
   assert.ok(values.every(value=>value&&value!=='—'))
   return values
+}
+
+async function languages(){
+  const page=await openPage(null,'en')
+  const lang=()=>page.locator('html').getAttribute('lang')
+  const english=async()=>{
+    const labels=await page.evaluate(()=>[
+      document.title,document.body.innerText,
+      ...Array.from(document.querySelectorAll('[aria-label],[title],[placeholder]'))
+        .filter(el=>el.lang!=='ru').flatMap(el=>['title','aria-label','placeholder'].map(attr=>el.getAttribute(attr)||''))
+    ])
+    assert.deepEqual(labels.filter(s=>/[а-яё]/i.test(s)).map(s=>s.split('\n').find(line=>/[а-яё]/i.test(line))),[])
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
+  }
+  assert.equal(await lang(),'en')
+  assert.equal(await button(page,'Русский').getAttribute('aria-pressed'),'false')
+  assert.match(await button(page,'Choose preset').innerText(),/Dynamic/)
+  await button(page,'Save preset').click()
+  await page.getByPlaceholder('My preset').fill('Language test')
+  await button(page,'Save').click()
+  await page.locator('dialog').waitFor({state:'hidden'})
+  for(const section of ['Equalizer','SBX','Scout Mode','Playback','Microphone','Decoder','Lighting','Presets','Device']){
+    await nav(page,section)
+    await english()
+    if(section==='Microphone'){
+      await button(page,'Voice & EQ').click()
+      await english()
+    }
+    if(section==='Presets'){
+      for(const action of ['Import','Export']){
+        await button(page,action).click()
+        await page.locator('dialog').waitFor()
+        await english()
+        await button(page,'Close').click()
+      }
+    }
+  }
+  await nav(page,'Equalizer')
+  for(const action of ['Choose preset','Save preset']){
+    await button(page,action).click()
+    await english()
+    await button(page,'Close').click()
+  }
+  await page.locator('footer [role=switch]').click()
+  const band=page.getByRole('slider',{name:'31 Hz',exact:true})
+  await band.press('ArrowUp')
+  const draft=await band.inputValue()
+  await button(page,'Русский').click()
+  assert.equal(await lang(),'ru')
+  assert.equal(await firstBand(page).inputValue(),draft)
+  await button(page,'Отменить').click()
+  await page.reload()
+  await firstBand(page).waitFor()
+  assert.equal(await lang(),'ru')
+  await page.setViewportSize({width:390,height:844})
+  await button(page,'Меню').click()
+  await button(page,'English').click()
+  // The drawer covers the centre of the full-screen backdrop on phones.
+  await button(page,'Close menu').click({position:{x:365,y:120}})
+  await page.reload()
+  await band.waitFor()
+  assert.equal(await lang(),'en')
+  await english()
+  assert.equal((await trace(page)).sets,0)
+  await page.close()
+  console.log('OK  English by default, all panels and dialogs, RU/EN persistence and unsaved edits')
 }
 
 async function demo() {
@@ -378,6 +447,11 @@ async function hid() {
   await page.locator('footer .demo-pill').waitFor()
   await page.locator('header .connection button.primary').click()
   await page.locator('.status.live').waitFor({timeout:15000})
+  const connected=await trace(page)
+  await button(page,'English').click()
+  await page.getByRole('heading',{name:'Equalizer',exact:true}).waitFor()
+  await button(page,'Русский').click()
+  assert.deepEqual(await trace(page),connected,'Switching language should cause no USB traffic')
   assert.equal((await trace(page)).requests,1)
   assert.equal((await trace(page)).opens,1)
   assert.equal((await trace(page)).sets,0)
@@ -518,6 +592,7 @@ async function local() {
 try{
   server = await preview({preview:{host:'127.0.0.1',port:0,strictPort:false,open:false}})
   url = 'http://127.0.0.1:'+server.httpServer.address().port
+  await languages()
   await demo()
   await panels()
   await hid()

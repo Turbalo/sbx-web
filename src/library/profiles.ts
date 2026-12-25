@@ -1,4 +1,5 @@
 import type { Params, Preset, PresetKind } from '../contracts'
+import {t} from '../i18n'
 import { validate } from '../device/model'
 import { bands as eqKeys, sbxKeys } from '../presets'
 
@@ -16,7 +17,7 @@ export const decode = (bytes: Uint8Array) => decoder.decode(bytes)
 export const parse = (data: string) => object(JSON.parse(data))
 export const unpack = (data: string) => Uint8Array.from(atob(data), c => c.charCodeAt(0))
 
-export function check(ok: unknown, message = 'Некорректный профиль G6'): asserts ok {
+export function check(ok: unknown, message = t('Invalid G6 profile','Некорректный профиль G6')): asserts ok {
   if (!ok) throw new Error(message)
 }
 
@@ -27,14 +28,14 @@ export function object(value: unknown): Obj {
 
 function range(value: unknown, min: number, max: number) {
   check(typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max,
-    'Значение вне допустимого диапазона')
+    t('Value out of range','Значение вне допустимого диапазона'))
   return value
 }
 
 export function checkedPath(path: unknown): string {
-  check(typeof path === 'string' && path.length <= 320, 'Недопустимый путь')
+  check(typeof path === 'string' && path.length <= 320, t('Invalid path','Недопустимый путь'))
   check(/^(?:(?:Profiles(?:\/Lighting)?|Presets\/EQ)\/[^/]+\.json|PresetConfig\.json|SpeakerEqConfigs\/[^/]+\.cfg)$/i.test(path)
-    && !/[\\:*?"<>|\x00-\x1f]/.test(path) && !path.includes('/..'), 'Недопустимый путь профиля')
+    && !/[\\:*?"<>|\x00-\x1f]/.test(path) && !path.includes('/..'), t('Invalid profile path','Недопустимый путь профиля'))
   return path
 }
 
@@ -52,13 +53,13 @@ function safeName(name: unknown, fallback: string) {
 
 function eq(s: Obj): Params {
   check((s.Unit === 'dB' || s.Unit === 'db' || s.Unit == null) && Array.isArray(s.Bands) && s.Bands.length === 10,
-    'Требуется десятиполосный EQ G6 в дБ')
+    t('A ten-band G6 equalizer preset in dB is required','Требуется десятиполосный EQ G6 в дБ'))
   const values: Params = {preamp: range(s.PreAmp, -12, 12)}
   for (const band of s.Bands) {
     const b = object(band)
-    check(typeof b.Frequency === 'number' && bands.includes(b.Frequency), 'Неизвестная полоса EQ')
+    check(typeof b.Frequency === 'number' && bands.includes(b.Frequency), t('Unknown EQ band','Неизвестная полоса EQ'))
     const key = ('eq' + b.Frequency) as NumericKey
-    check(values[key] === undefined, 'Повтор полосы EQ')
+    check(values[key] === undefined, t('Duplicate EQ band','Повтор полосы EQ'))
     values[key] = range(b.Value, -12, 12)
   }
   return values
@@ -87,7 +88,7 @@ function sbx(s: Obj): Params {
       params.smartVolumeMode = range(item.Mode, 0, 2)
     }
   }
-  check(Object.keys(params).length > 0, 'Нет параметров SBX')
+  check(Object.keys(params).length > 0, t('No SBX settings found','Нет параметров SBX'))
   return params
 }
 
@@ -97,13 +98,13 @@ function lighting(s: Obj): Params {
   const layers = object(s.ColorGroups[0]).ColorLayers
   if (!Array.isArray(layers) || !layers.length) return {}
   const color = object(layers[0]).Color
-  check(typeof color === 'string' && /^#(?:[\da-f]{2})?[\da-f]{6}$/i.test(color), 'Формат цвета RGB')
+  check(typeof color === 'string' && /^#(?:[\da-f]{2})?[\da-f]{6}$/i.test(color), t('Invalid RGB color format','Формат цвета RGB'))
   return {color: parseInt(color.slice(-6), 16)}
 }
 
 function render(item: Obj, kind: PresetKind, entry: Entry): Indexed {
   const creativeId = idOf(item.Id)
-  check(item.Product == null || item.Product === 'G6' || item.Product === '', 'Профиль другой модели')
+  check(item.Product == null || item.Product === 'G6' || item.Product === '', t('This profile belongs to another model','Профиль другой модели'))
   check(Array.isArray(item.Settings) && item.Settings.length >= 1 && item.Settings.length <= 2)
   let headphones: Params | undefined
   let speakers: Params | undefined
@@ -115,10 +116,10 @@ function render(item: Obj, kind: PresetKind, entry: Entry): Indexed {
       const s = object(data)
       const params = kind === 'eq' ? eq(s) : sbx(s)
       if (s.Type === (kind === 'eq' ? 'Headphone' : 0)) {
-        check(!headphones, 'Повтор настроек наушников')
+        check(!headphones, t('Duplicate headphone settings','Повтор настроек наушников'))
         headphones = params
       } else {
-        check(s.Type === (kind === 'eq' ? 'Speaker' : 1) && !speakers, 'Ожидалась отдельная ветка колонок')
+        check(s.Type === (kind === 'eq' ? 'Speaker' : 1) && !speakers, t('Expected a separate set of speaker settings','Ожидалась отдельная ветка колонок'))
         speakers = params
       }
     }
@@ -140,7 +141,7 @@ function voiceEq(settings: Obj): Params {
     // Preset4 has 5000 Hz in the 500 Hz slot. Preserve in archive, never invent that gain.
     if (i === -1) continue
     const key = ('micBand' + (i+1)) as NumericKey
-    check(values[key] === undefined, 'Повтор полосы микрофона')
+    check(values[key] === undefined, t('Duplicate microphone EQ band','Повтор полосы микрофона'))
     values[key] = range(band.Value,-12,12)
   }
   return values
@@ -148,7 +149,7 @@ function voiceEq(settings: Obj): Params {
 
 function voiceFx(settings: Obj): Params {
   const list = object(settings.Common).Bands
-  check(Array.isArray(list) && list.length === 8, 'Нужно восемь коэффициентов VoiceFX')
+  check(Array.isArray(list) && list.length === 8, t('VoiceFX requires eight coefficients','Нужно восемь коэффициентов VoiceFX'))
   const byIndex = new Map<number, number>()
   for (const row of list) {
     const {Index, Value} = object(row)
@@ -158,7 +159,7 @@ function voiceFx(settings: Obj): Params {
   const values: Params = {}
   for (let i = 0; i < 8; i++) {
     const value = byIndex.get(i)
-    check(value !== undefined, 'Неверные индексы VoiceFX')
+    check(value !== undefined, t('Invalid VoiceFX indices','Неверные индексы VoiceFX'))
     values[('voiceParam' + (i + 1)) as NumericKey] = value
   }
   validate(values)
@@ -185,7 +186,7 @@ function indexEntry(entry: Entry): Indexed[] {
         }})
       }
     }
-    check(result.length, 'Неизвестная версия PresetConfig')
+    check(result.length, t('Unsupported PresetConfig version','Неизвестная версия PresetConfig'))
     return result
   }
   const kind = /^Presets\/EQ\//i.test(entry.path) ? 'eq' : /^Profiles\/Lighting\//i.test(entry.path) ? 'lighting' : 'sbx'
@@ -205,7 +206,7 @@ export function index(entry: Entry) {
 
 export function inferPath(name: string, obj: Obj): string {
   if (name.toLowerCase() === 'presetconfig.json') return 'PresetConfig.json'
-  check(Array.isArray(obj.Settings) && obj.Settings.length, 'Неизвестный формат файла')
+  check(Array.isArray(obj.Settings) && obj.Settings.length, t('Unknown file format','Неизвестный формат файла'))
   const s = object(obj.Settings[0])
   const prefix = Array.isArray(s.Bands) ? 'Presets/EQ/' : 'Pattern' in s ? 'Profiles/Lighting/' : 'Profiles/'
   return checkedPath(prefix + name)
@@ -216,7 +217,7 @@ function checkedParams(value: unknown, kind: PresetKind): Params {
   const allowed: readonly string[] = kind === 'eq' ? [...eqKeys,'eq']
     : kind === 'sbx' ? sbxKeys : kind === 'lighting' ? ['lighting','color','ring']
     : Array.from({length:8}, (_,i) => ['micBand' + (i+1), 'voiceParam' + (i+1)]).flat()
-  check(params.every(([key]) => allowed.includes(key)), 'Параметр не соответствует типу пресета')
+  check(params.every(([key]) => allowed.includes(key)), t('Setting does not match the preset type','Параметр не соответствует типу пресета'))
   return Object.fromEntries(params)
 }
 
@@ -226,6 +227,6 @@ export function checkedUser(value: unknown): Preset {
   check(source === 'user' && typeof name === 'string' && name.trim() && name.length <= 160)
   check(kind === 'eq' || kind === 'sbx' || kind === 'lighting' || kind === 'other')
   const preset: Preset = {id, source, name, kind, headphones: checkedParams(headphones, kind), speakers: checkedParams(speakers, kind)}
-  check(Object.keys(preset.headphones).length + Object.keys(preset.speakers).length, 'Пустой пресет')
+  check(Object.keys(preset.headphones).length + Object.keys(preset.speakers).length, t('Empty preset','Пустой пресет'))
   return preset
 }

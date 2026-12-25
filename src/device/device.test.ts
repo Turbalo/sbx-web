@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { codecFromBytes } from '../codec'
 import { matchingVoice, voiceKeys, voices } from '../codec/voices'
 import { keys, type Codec, type Snapshot } from '../contracts'
+import { setLanguage } from '../i18n'
 import { createDevice, createExtensionApi, createSimulator } from './index'
 
 let codec: Codec
@@ -201,6 +202,24 @@ describe('API v1 · автономный режим', () => {
 })
 
 describe('WebHID с реальным WASM и имитацией G6', () => {
+  it('reports device errors in the selected language without reopening the connection', async () => {
+    const { device, api, card } = rig()
+    await device.connect(false)
+    card.rejectSet = true
+    try {
+      await expect(device.apply({ eq31: 7 })).rejects.toThrow('The device rejected the command, code 6')
+      expect(api.snapshot().error).toBe('The device rejected the command, code 6')
+      setLanguage('ru')
+      await device.refresh()
+      await expect(device.apply({ eq31: 7 })).rejects.toThrow('Карта отклонила команду, код 6')
+      expect(api.snapshot().error).toBe('Карта отклонила команду, код 6')
+      expect(card.openCalls).toBe(1)
+    } finally {
+      setLanguage('en')
+      await device.disconnect()
+    }
+  })
+
   it('бесшумная проверка без разрешения или WebHID не затрагивает демо', async () => {
     const { device, api, hid, multimedia } = rig()
     await device.connect(true)
@@ -217,7 +236,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
   it('выбирает только одну ранее разрешённую G6 и не открывает диалог', async () => {
     const { device, api, card, hid, multimedia } = rig()
     hid.granted = [multimedia, card, new Peripheral()]
-    await expect(device.connectGranted()).rejects.toThrow(/несколько/)
+    await expect(device.connectGranted()).rejects.toThrow(/Multiple G6/)
     expect(card.opened).toBe(false)
     hid.granted.pop()
     expect(await device.connectGranted()).toBe(true)
@@ -245,7 +264,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
     const { device, card } = rig()
     await device.connect(false)
     card.eq[0] = -1
-    await expect(device.apply({ eq31: 7 })).rejects.toThrow(/Пакет остановлен/)
+    await expect(device.apply({ eq31: 7 })).rejects.toThrow(/Batch stopped/)
     expect(card.writes).toHaveLength(0)
     await device.disconnect()
   })
@@ -260,7 +279,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
         card.input(0x11, 2, 0, 0x96, 11, ...f32(7), 0x96, 12, ...f32(-4))
       }
     }
-    await expect(device.apply({ eq31: 7 })).rejects.toThrow(/не подтвердила/)
+    await expect(device.apply({ eq31: 7 })).rejects.toThrow(/did not confirm/)
     expect(card.writes).toHaveLength(1)
     expect(api.snapshot().values.eq62).toBe(-4)
     await device.disconnect()
@@ -270,7 +289,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
     const { device, api, card } = rig()
     card.sbx = card.eqEnabled = 0
     await device.connect(false)
-    await expect(device.apply({ eq31: 7, sbx: 0, eq: 1 })).rejects.toThrow(/одновременно/)
+    await expect(device.apply({ eq31: 7, sbx: 0, eq: 1 })).rejects.toThrow(/at the same time/)
     expect(card.writes).toHaveLength(0)
     await device.apply({ eq: 1 })
     expect(api.snapshot().values).toMatchObject({ eq: 1, sbx: 1 })
@@ -324,7 +343,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
     const { device, api, card } = rig(true)
     card.eqEnabled = card.sbx = 0
     await device.connect(false)
-    await expect(device.apply({ bassLevel: 50, sbx: 0, bass: 1 })).rejects.toThrow(/одновременно/)
+    await expect(device.apply({ bassLevel: 50, sbx: 0, bass: 1 })).rejects.toThrow(/at the same time/)
     expect(card.writes).toHaveLength(0)
     const preset = { surround: 0, bassLevel: 50, sbx: 1, bass: 1, dialog: 0 }
     await device.apply(preset)
@@ -339,7 +358,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
   it('не выдаёт за применённый пресет несовместимую комбинацию, хранит результат чтения', async () => {
     const { device, api, card } = rig(true)
     await device.connect(false)
-    await expect(device.apply({ sbx: 1, eq: 0 })).rejects.toThrow(/связанные переключатели/)
+    await expect(device.apply({ sbx: 1, eq: 0 })).rejects.toThrow(/linked SBX switches/)
     expect(api.snapshot()).toMatchObject({ status: 'ready', values: { eq: 0, sbx: 0, eq31: 3 } })
     expect(card.writes).toHaveLength(1)
     await device.disconnect()
@@ -354,7 +373,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
       if (kind === 'sibling') card.effects[0x18] = 1
     }
     const command = kind === 'sibling' ? { eq: 0 } : { sbx: 0 }
-    await expect(device.apply({ ...command, bassLevel: 50 })).rejects.toThrow(/Пакет остановлен/)
+    await expect(device.apply({ ...command, bassLevel: 50 })).rejects.toThrow(/Batch stopped/)
     expect(card.writes).toHaveLength(1)
     expect(api.snapshot().writable).toEqual([])
     await device.disconnect()
@@ -365,11 +384,11 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
     card.output = 2
     card.spdif = true
     await device.connect(false)
-    await expect(device.apply({ direct: 1 })).rejects.toThrow(/выключите S\/PDIF Direct/)
+    await expect(device.apply({ direct: 1 })).rejects.toThrow(/turn off S\/PDIF Direct/)
     card.direct = true
     card.spdif = false
     await device.refresh()
-    await expect(device.apply({ spdifDirect: 1 })).rejects.toThrow(/выключите Direct Mode/)
+    await expect(device.apply({ spdifDirect: 1 })).rejects.toThrow(/turn off Direct Mode/)
     expect(card.writes).toHaveLength(0)
     await device.disconnect()
   })
@@ -382,7 +401,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
     expect(multimedia.opened).toBe(false)
     expect(api.snapshot().values).toMatchObject({ output: 4, eq31: 3, eq62: 4, scout: 0, ring: 1 })
     const second = createDevice(codec)
-    await expect(second.connect(false)).rejects.toThrow(/вкладке/)
+    await expect(second.connect(false)).rejects.toThrow(/another tab/)
     card.input(0x26, 8, 255, 255, 2, ...Array(7).fill(0))
     expect(api.snapshot().values).toMatchObject({ sbx: 0, scout: 1 })
     expect(api.snapshot().writable).not.toContain('eq31')
@@ -395,10 +414,10 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
   it('отказывается от неоднозначного или неверного интерфейса', async () => {
     const { device, hid, card, held } = rig()
     hid.granted.push(new Peripheral())
-    await expect(device.connect(false)).rejects.toThrow(/несколько/)
+    await expect(device.connect(false)).rejects.toThrow(/Multiple G6/)
     expect(held()).toBe(false)
     card.reports[0].items[0].reportCount = 63
-    await expect(device.connect(false)).rejects.toThrow(/интерфейс/)
+    await expect(device.connect(false)).rejects.toThrow(/HID control interface/)
     expect(card.queries).toHaveLength(0)
   })
 
@@ -449,7 +468,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
     const { device, api, card } = rig()
     await device.connect(false)
     const batch = device.apply({ eq31: 4.5, eq62: -1.25 })
-    await expect(device.apply({ eq31: 1 })).rejects.toThrow(/операции/)
+    await expect(device.apply({ eq31: 1 })).rejects.toThrow(/previous operation/)
     await batch
     expect(card.writes.map(report => report[5])).toEqual([11, 12])
     expect(api.snapshot().values).toMatchObject({ eq31: 4.5, eq62: -1.25 })
@@ -465,7 +484,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
       await device.connect(demo)
       for (const change of [{ output: 2, eq31: 5 }, { eq31: -1, output: 4 }, { eq31: 5, scout: 1 },
         { direct: 1, eq31: 5 }, { spdifDirect: 1, eq31: 5 }]) {
-        await expect(device.apply(change)).rejects.toThrow(/отдельно/)
+        await expect(device.apply(change)).rejects.toThrow(/separately/)
       }
     }
     expect(card.writes).toHaveLength(0)
@@ -476,16 +495,16 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
     const { device, api, card } = rig()
     await device.connect(false)
     card.eq[1] = 7
-    await expect(device.apply({ eq31: 5, eq62: 6 })).rejects.toThrow(/Пакет остановлен/)
+    await expect(device.apply({ eq31: 5, eq62: 6 })).rejects.toThrow(/Batch stopped/)
     expect(card.writes).toHaveLength(0)
     card.input(0x3a, 7, 1)
     expect(api.snapshot().writable).toEqual([])
-    await expect(device.apply({ lighting: 0 })).rejects.toThrow(/Обновите настройки/)
+    await expect(device.apply({ lighting: 0 })).rejects.toThrow(/Refresh the G6 settings/)
     await device.refresh()
     expect(api.snapshot().values.eq62).toBe(7)
     expect(api.snapshot().writable).toContain('lighting')
     card.rejectQuery = 0x2c
-    await expect(device.apply({ eq31: 5, eq62: 6 })).rejects.toThrow(/Пакет остановлен/)
+    await expect(device.apply({ eq31: 5, eq62: 6 })).rejects.toThrow(/Batch stopped/)
     expect(card.writes).toHaveLength(0)
     await device.disconnect()
   })
@@ -502,7 +521,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
         card.input(0x2c, 1, 4, 0, 0, 0)
       }
     }
-    await expect(device.apply({ eq31: 5, eq62: 6 })).rejects.toThrow(/Пакет остановлен/)
+    await expect(device.apply({ eq31: 5, eq62: 6 })).rejects.toThrow(/Batch stopped/)
     expect(card.writes).toHaveLength(1)
     expect(card.eq).toEqual([5, kind === 'eq62' ? 7 : 4])
     expect(api.snapshot().writable).toEqual([])
@@ -515,7 +534,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
     const { device, card } = rig()
     await device.connect(false)
     card.afterSet = () => card.input(0x2c, 1, 2, 0, 0, 0)
-    await expect(device.apply({ color: 0x123456, eq31: 6 })).rejects.toThrow(/Пакет остановлен/)
+    await expect(device.apply({ color: 0x123456, eq31: 6 })).rejects.toThrow(/Batch stopped/)
     expect(card.writes.map(r => r[3])).toEqual([4])
     await device.disconnect()
   })
@@ -537,13 +556,13 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
     const { device, api, card } = rig()
     await device.connect(false)
     card.ignoreSet = true
-    await expect(device.apply({ eq31: 8, eq62: 9 })).rejects.toThrow(/не подтвердила/)
+    await expect(device.apply({ eq31: 8, eq62: 9 })).rejects.toThrow(/did not confirm/)
     expect(card.writes).toHaveLength(1)
     expect(api.snapshot().values.eq31).toBeUndefined()
     await device.refresh()
     expect(api.snapshot().values.eq31).toBe(3)
     card.rejectSet = true
-    await expect(device.apply({ eq31: 8 })).rejects.toThrow(/код 6/)
+    await expect(device.apply({ eq31: 8 })).rejects.toThrow(/code 6/)
     await device.disconnect()
   })
 
@@ -597,7 +616,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
       detach()
       hid.granted = [new Peripheral(), new Peripheral()]
     }
-    const pending = expect(device.apply({ direct: 1 })).rejects.toThrow(/несколько/)
+    const pending = expect(device.apply({ direct: 1 })).rejects.toThrow(/Multiple G6/)
     await vi.advanceTimersByTimeAsync(500)
     await pending
     expect(api.snapshot().status).toBe('error')
@@ -616,7 +635,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
       detach()
       hid.granted = [replacement]
     }
-    await expect(device.apply({ direct: 1 })).rejects.toThrow(/вручную/)
+    await expect(device.apply({ direct: 1 })).rejects.toThrow(/manually/)
     expect(replacement.openCalls).toBe(0)
     expect(card.writes.length).toBe(1)
     expect(held()).toBe(false)
@@ -679,7 +698,7 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
     const { device, api, card } = rig()
     await device.connect(false)
     card.modeSwitch = () => { card.eq[0] = -1 }
-    const switching = expect(device.apply({ direct: 1 })).rejects.toThrow(/не подтвердила/)
+    const switching = expect(device.apply({ direct: 1 })).rejects.toThrow(/did not confirm/)
     await vi.advanceTimersByTimeAsync(3300)
     await switching
     expect(card.writes).toHaveLength(1)

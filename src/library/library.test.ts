@@ -10,7 +10,9 @@ import {
   loadLibrary, openLibrary, restoreVersion, saveLibrary, selectedId,
 } from './index'
 import type {Preset} from '../contracts'
-import {hz} from '../presets'
+import {builtins, hz, label, presetName, valueName} from '../presets'
+import {language, setLanguage} from '../i18n'
+import {origin} from '../LibraryView'
 import {validate} from '../device/model'
 import {voices} from '../codec/voices'
 import schema from '../../docs/sbx-library.schema.json'
@@ -24,10 +26,42 @@ const sbx = {Id:'Music', Name:'Музыка', Settings:[{Type:0, Surround:{Enabl
 const user: Preset = {id:'my-id',name:'Мои настройки',kind:'eq',source:'user',headphones:{eq125:1},speakers:{eq125:-1}}
 
 describe('Local profiles', () => {
+  it('switches display names and history labels without changing user data or the exported archive', async () => {
+    expect(language()).toBe('en')
+    const deep = builtins.find(p => p.id === 'builtin-deep')!
+    const originalName = deep.name
+    const local = await importFiles(emptyLibrary(), [file(sbx)], 'factory')
+    const custom = { ...user, id: deep.id, name: 'Мой бас' }
+    const lib = await addPreset(await addPreset(local, custom), { ...custom, name: 'Мой бас 2' })
+    const [imported, saved, previous] = listPresets(lib)
+    const before = await (await exportLibrary(lib)).text()
+    expect(presetName(deep)).toBe('Deep Bass')
+    expect(presetName(imported)).toBe('Музыка')
+    expect(presetName(saved)).toBe('Мой бас 2')
+    expect(origin(saved)).toBe('My presets')
+    expect(previous.name).toContain('Мой бас · previous version')
+    expect(label.eq31).toBe('31 Hz')
+    expect(valueName('eq31', 1.5)).toBe('+1.5 dB')
+    try {
+      setLanguage('ru')
+      expect(presetName(deep)).toBe('Глубокий бас')
+      expect(presetName(saved)).toBe('Мой бас 2')
+      expect(origin(saved)).toBe('Мои')
+      expect(previous.name).toContain('Мой бас · прежняя версия')
+      expect(label.eq31).toBe('31 Гц')
+      expect(valueName('eq31', 1.5)).toBe('+1,5 дБ')
+      expect(await (await exportLibrary(lib)).text()).toBe(before)
+    } finally {
+      setLanguage('en')
+    }
+    expect(previous.name).toContain('previous version')
+    expect(deep.name).toBe(originalName)
+  })
+
   it('rejects stale writes from a second tab in a single IndexedDB transaction', async () => {
     const a=await openLibrary(), b=await openLibrary()
     await a.save(await addPreset(emptyLibrary(),user))
-    await expect(b.save(emptyLibrary())).rejects.toThrow(/другой вкладке/)
+    await expect(b.save(emptyLibrary())).rejects.toThrow(/another tab/)
     expect((await loadLibrary()).users).toEqual([user])
     await a.save(emptyLibrary())
   })
@@ -102,7 +136,7 @@ describe('Local profiles', () => {
     expect(selectedId(copy,'eq',4)).toBe(selected)
     expect(listPresets(copy)[0].headphones.eq31).toBe(4)
     const old = listPresets(copy)[1]
-    expect(old.name).toContain('прежняя версия')
+    expect(old.name).toContain('previous version')
     expect(old.id).toMatch(/^history:/)
     const archive = new File([await exportLibrary(copy)],'backup.json')
     const reloaded = await importFiles(emptyLibrary(),[archive],'factory')
@@ -149,7 +183,7 @@ describe('Local profiles', () => {
     broken.history!.files[0].sha256 = '0'.repeat(64)
     await expect(exportLibrary(broken)).rejects.toThrow('SHA-256')
     await expect(restoreVersion(broken, listPresets(base)[1].id)).rejects.toThrow('SHA-256')
-    await expect(importFiles(base,[file({...base,files:[]})],'local')).rejects.toThrow('нет основного')
+    await expect(importFiles(base,[file({...base,files:[]})],'local')).rejects.toThrow('no current file')
     const users = await addPreset(await addPreset(base,user),{...user,name:'Версия 2'})
     users.history!.users[0].preset.name = 'Иное имя'
     await expect(importFiles(base,[file(users)],'local')).rejects.toThrow('SHA-256')
@@ -163,7 +197,7 @@ describe('Local profiles', () => {
     expect(real.history?.files).toHaveLength(0)
     expect(real.history?.users).toEqual(preview.history?.users)
     expect(listPresets(real)).toHaveLength(3)
-    await expect(importFiles(real,[file(preview)],'local')).rejects.toThrow('Предпросмотр')
+    await expect(importFiles(real,[file(preview)],'local')).rejects.toThrow('preview')
   })
 
   it('assembles VoiceFX by index and rejects unrecognised combinations before import', async () => {

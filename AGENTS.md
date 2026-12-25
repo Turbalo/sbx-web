@@ -6,7 +6,7 @@ This repository contains a static React application for the Sound BlasterX G6. T
 
 1. Identify the target model, firmware evidence, intended capability and whether the task is offline, read-only on hardware, or an explicitly requested change on hardware. Keep work offline unless the task calls for hardware access. Missing evidence still allows useful work on fixtures, tests and simulators.
 2. Trace the affected path from [the logical types](src/contracts.ts) through [the controller](src/device/index.ts), [WebHID](src/device/hid.ts), [the codec](src/codec/index.ts) and [Rust](protocol/src/lib.rs). Read the nearest tests before changing behavior.
-3. Preserve unrelated edits and user data. Keep the UI in Russian unless the task requests another language. Use English for contributor documentation.
+3. Preserve unrelated edits and user data. English is the default UI. Provide Russian alternatives in the same change. Use `t(en, ru)` at render time or `localized` for module-level labels. Keep personal preset names and protocol IDs unchanged. Use English for contributor documentation.
 
 ## Boundaries that matter here
 

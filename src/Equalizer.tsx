@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent, type CSSProperties } from 'react'
 import { eqKeys, label, hz, freq, db } from './presets'
 import type {Params, Values} from './contracts'
+import {t} from './i18n'
 
 type Point = [number, number]
 export function curve(points: Point[]) {
@@ -30,6 +31,7 @@ export function Equalizer({values,set,allowed,muted}:Props){
   const [active,highlight]=useState(-1)
   const drag=useRef<{id:number,band:number,y:number,value:number}|null>(null)
   const graph=useRef<HTMLDivElement>(null)
+  const unit=t('dB','дБ')
   const bands=eqKeys.map(k=>values[k])
   const points:Point[]=bands.map((v,i)=>[i*100+50,120-(v??0)*10])
   const d=curve([[0,points[0][1]],...points,[1000,points[9][1]]])
@@ -63,14 +65,14 @@ export function Equalizer({values,set,allowed,muted}:Props){
         <div className="rail"><i/></div><div className="knob"><b/></div>
         <input type="range" min="-12" max="12" step="0.5" value={v??0} disabled={!allowed(key)}
           onFocus={()=>highlight(idx)} onBlur={()=>highlight(-1)} aria-label={label[key]}
-          aria-valuetext={v==null?'Неизвестно':db(v)+' дБ'}
+          aria-valuetext={v==null?t('Unknown','Неизвестно'):gain+' '+unit}
           onChange={e=>set(key,Number(e.target.value))} onDoubleClick={()=>set(key,0)}/>
       </div>
       <div className="band-name">{name}</div>
-      <output className={gain.length>4?'gain precise':'gain'} title="Двойной щелчок для сброса" onDoubleClick={()=>allowed(key)&&set(key,0)}>{gain}</output>
+      <output className={gain.length>4?'gain precise':'gain'} title={t('Double-click to reset','Двойной щелчок для сброса')} onDoubleClick={()=>allowed(key)&&set(key,0)}>{gain}</output>
     </div>
   }
-  return <section className={'eq-body '+(muted?'bypassed':'')} aria-label="Десять полос и предусиление">
+  return <section className={'eq-body '+(muted?'bypassed':'')} aria-label={t('Ten bands and preamp','Десять полос и предусиление')}>
     <div className="eq-grid">
       <div className="response">
         <div className="scale">{[12,6,0,-6,-12].map(y=><span key={y}>{db(y)}</span>)}</div>
@@ -85,12 +87,12 @@ export function Equalizer({values,set,allowed,muted}:Props){
             <path d={d} fill="none" stroke="var(--accent)" vectorEffect="non-scaling-stroke" strokeWidth="2.6" className="eq-line"/></>}
           </svg>
           {points.map(([x,y],i)=>bands[i]!=null&&<div key={i} className={'plot-dot '+(active===i?'active':'')} style={{left:x/10+'%', top:y/2.4+'%'}}
-            title={label[eqKeys[i]]+' · '+db(bands[i]!)+' дБ'}
+            title={label[eqKeys[i]]+' · '+db(bands[i]!)+' '+unit}
             data-locked={!allowed(eqKeys[i])||undefined}
             onPointerDown={e=>start(e,i)} onPointerMove={move} onLostPointerCapture={stop}
             onPointerEnter={e=>{if(e.isPrimary&&!drag.current)highlight(i)}} onPointerLeave={()=>{if(!drag.current)highlight(-1)}}
             onDoubleClick={()=>allowed(eqKeys[i])&&set(eqKeys[i],0)}>
-            {active===i&&<span className={y<60?'below':''}>{db(bands[i]!)} дБ</span>}
+            {active===i&&<span className={y<60?'below':''}>{db(bands[i]!)} {unit}</span>}
           </div>)}
         </div>
       </div>
@@ -98,7 +100,7 @@ export function Equalizer({values,set,allowed,muted}:Props){
         <div className="scale"><span>+12</span><span>0</span><span>−12</span></div>
         {eqKeys.map((k,i)=>fader(k,i,freq(hz[i])))}
       </div>
-      <div className="preamp"><span>Preamp</span>{fader('preamp',10,'дБ')}</div>
+      <div className="preamp"><span>Preamp</span>{fader('preamp',10,unit)}</div>
     </div>
   </section>
 }

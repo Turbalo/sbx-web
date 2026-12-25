@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { keys, type Codec, type Key, type Values } from '../contracts'
+import { setLanguage } from '../i18n'
 import transcript from '../../protocol/fixtures/status.json'
 import { codecFromBytes } from './index'
 import { matchingVoice, validVoiceGroup, validVoiceParam, voiceKeys, voices } from './voices'
@@ -19,6 +20,18 @@ beforeAll(async () => {
 })
 
 describe('G6 WebAssembly codec', () => {
+  it('localizes codec errors at call time and keeps the same protocol bytes', () => {
+    const query = codec.query('eq31')
+    expect(() => codec.query('serial' as Key)).toThrow('Unknown G6 setting')
+    try {
+      setLanguage('ru')
+      expect(() => codec.query('serial' as Key)).toThrow('Неизвестный параметр G6')
+      expect(codec.query('eq31')).toEqual(query)
+    } finally {
+      setLanguage('en')
+    }
+  })
+
   it('replays the mdmix status transcript and preserves missing responses as unknown', () => {
     const queries = new Map(codec.readable.map(k => [Buffer.from(codec.query(k)).toString('hex'), k]))
     const state: Values = {}

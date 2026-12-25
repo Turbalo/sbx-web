@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Device, Params, Snapshot } from './contracts'
+import { setLanguage } from './i18n'
 import { LiveWriter,restoreValues } from './live'
 
 it('preserves linked effect switches for an exact SBX undo on G6',()=>{
@@ -46,6 +47,20 @@ const tick = (ms = 100) => vi.advanceTimersByTimeAsync(ms)
 describe('LiveWriter', () => {
   beforeEach(() => { vi.useFakeTimers() })
   afterEach(() => { vi.useRealTimers() })
+
+  it('uses the language selected while the device is processing a write', async () => {
+    const { writer, operations, ui } = rig()
+    writer.edit({ eq31: 4 }, 1)
+    await tick()
+    try {
+      setLanguage('ru')
+      operations[0]({ eq31: 1 })
+      await tick()
+      expect(ui.failed.mock.calls[0][0].message).toMatch(/^Не совпало при чтении/)
+    } finally {
+      setLanguage('en')
+    }
+  })
 
   it('shows the latest slider value immediately and coalesces a burst before sending', async () => {
     const { writer, ui, apply, operations } = rig()
@@ -131,6 +146,7 @@ describe('LiveWriter', () => {
     operations[0](kind === 'rejected' ? new Error('G6 rejected the change') : { eq31: 2 })
     await tick(1000)
     expect(ui.failed).toHaveBeenCalledTimes(1)
+    if (kind === 'mismatch') expect(ui.failed.mock.calls[0][0].message).toMatch(/^The device returned different values/)
     expect(ui.confirmed).not.toHaveBeenCalled()
     expect(ui.show).toHaveBeenLastCalledWith({})
     expect(apply).toHaveBeenCalledTimes(1)

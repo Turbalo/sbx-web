@@ -1,21 +1,37 @@
 # SBX Web · Sound BlasterX G6
 
-**Control your Creative Sound BlasterX G6 in a desktop browser on Linux or Windows.** SBX Web is an independent, experimental alternative to the Sound Blaster Command control panel. It uses WebHID to communicate with the DAC while the OS handles audio. No account, background service or audio upload. The interface is in Russian.
+**Control your Creative Sound BlasterX G6 in a desktop browser on Linux or Windows.** SBX Web is an independent, experimental alternative to the Sound Blaster Command control panel. It uses WebHID to communicate with the DAC while the OS handles audio. No account, background service or audio upload. English is the default. Choose **RU** or **EN** beside the SBX Web logo to switch languages without disconnecting. On small screens, open the menu first.
 
-[Contribute](CONTRIBUTING.md) · [Add your sound card](docs/adding-a-device.md) · [AI agent instructions](AGENTS.md) · [MIT license](LICENSE)
+[**Open SBX Web**](https://sbx-web.pages.dev/) · [По-русски](#sbx-web-020-на-русском) · [Contribute](CONTRIBUTING.md) · [Add your sound card](docs/adding-a-device.md) · [AI agent instructions](AGENTS.md) · [MIT license](LICENSE)
 
 ![Sound BlasterX G6 control panel with the editable 10-band equalizer in demo mode](docs/sbx-web.png)
 
 ## Get started
 
-1. Use desktop Chrome. To run locally, install Node.js 24 and run `npm ci`, `npm run build` and `npm run preview`. Open the displayed loopback URL. The compiled Rust/WASM codec is in the repository.
-2. Explore demo mode or close other G6 controllers, click **Подключить G6** and select the device. Only the G6 (`041e:3256`) is supported. Windows hardware has been tested. Linux hardware testing is still needed. See [USB permissions on Linux](docs/linux.md).
-3. **Live writes are on by default.** Select **Запись → Вручную** to review changes before applying them. Lower the volume before testing Direct Mode, which may briefly interrupt playback or change the system output.
-4. Adjust the 10-band EQ, SBX effects, Scout Mode, mic processing or lighting. Use **Пресеты → Экспорт** before changing sites or browser profiles. Imported profiles stay in this browser. Keep backups and raw device logs private.
+1. Open [sbx-web.pages.dev](https://sbx-web.pages.dev/) in desktop Chrome. To run locally, install Node.js 24 and run `npm ci`, `npm run build` and `npm run preview`. Open the displayed loopback URL. The compiled Rust/WASM codec is in the repository.
+2. Explore demo mode or close other G6 controllers, click **Connect G6** and select the device. Only the G6 (`041e:3256`) is supported. Windows hardware has been tested. Linux hardware testing is still needed. See [USB permissions on Linux](docs/linux-en.md).
+3. **Live writes are on by default.** Select **Write → Manual** to review changes before applying them. Lower the volume before testing Direct Mode, which may briefly interrupt playback or change the system output.
+4. Adjust the 10-band EQ, SBX effects, Scout Mode, mic processing or lighting. Use **Presets → Export** before changing sites or browser profiles. Imported profiles stay in this browser. Keep backups and raw device logs private.
+
+## What works today
+
+| Area | Scope |
+| --- | --- |
+| Sound | Ten EQ bands and preamp, SBX, Scout Mode, Direct Mode, output selection and DAC filters |
+| Voice and lighting | Microphone effects and EQ, Voice Morph, logo and dial illumination |
+| Presets | Import and export local archives, compare versions and keep separate speaker and headphone settings |
+| Hardware | Windows G6 tests covered 58 fields, live and manual writes, EQ, SBX and Direct Mode. The simulator also exercises USB disconnects. |
+| Limits | OS routing, mixer settings, firmware updates and global hotkeys are outside the WebHID panel. Demo mode cannot confirm audio quality. |
+
+## Development
+
+Run `npm test`, then `npm run build` and `npm run test:browser` with desktop Chrome installed. The browser suite uses a simulated HID device. For local development use `npm run dev`. A private Windows preset preview is available only in the local development server. Keep personal archives outside the repository.
 
 The project is independent of Creative. The MIT license covers the project's own code. See [third-party notices](protocol/NOTICE) and the generated `THIRD-PARTY.txt` for third-party components.
 
 ## SBX Web 0.2.0 на русском
+
+[Открыть SBX Web](https://sbx-web.pages.dev/). Интерфейс по умолчанию на английском. Нажмите **RU** у логотипа в боковом меню. Выбор языка сохранится в этом браузере. Язык можно сменить без переподключения карты.
 
 Веб-панель для **Creative Sound BlasterX G6** с USB ID `041e:3256`. Это экспериментальная версия для проверки на оборудовании. Звуковой поток обслуживает штатная аудиосистема ОС. Панель отправляет команды процессору G6 через WebHID. Для работы не нужны учётная запись, сервер в интернете и фоновая служба.
 

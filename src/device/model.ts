@@ -1,4 +1,5 @@
 import { keys, type Key, type Params, type Values } from '../contracts'
+import { t } from '../i18n'
 import { validVoiceGroup, validVoiceParam, voiceKeys, voices } from '../codec/voices'
 
 export type Setting = Exclude<Key, 'firmware'>
@@ -18,7 +19,10 @@ export function orderSbx(changes: Change[]): Change[] {
   if (switches.length < 2) return changes
   if (switches.some(([key, value]) => key === 'sbx' && !value) &&
       switches.some(([, value]) => value === 1)) {
-    throw new Error('Нельзя одновременно выключить SBX и включить эффект или эквалайзер')
+    throw new Error(t(
+      'You cannot turn off SBX and enable an effect or the equalizer at the same time.',
+      'Нельзя одновременно выключить SBX и включить эффект или эквалайзер',
+    ))
   }
   const priority = ([key, value]: Change) => key === 'sbx' || value === 1 ? 0 : 1
   switches.sort((left, right) => priority(left) - priority(right))
@@ -43,17 +47,20 @@ function valid(key: Setting, value: number) {
 
 // Snapshot each command before any await. Reject the entire batch before its first write.
 export function validate(params: Params): Change[] {
-  if (!params || typeof params !== 'object' || Array.isArray(params)) throw new Error('Ожидался набор настроек')
+  if (!params || typeof params !== 'object' || Array.isArray(params)) throw new Error(t('Expected a settings object', 'Ожидался набор настроек'))
   const changes = Object.entries(params) as Change[]
   for (const [key, value] of changes) {
-    if (!settings.includes(key) || !valid(key, value)) throw new Error('Недопустимое значение для ' + key)
+    if (!settings.includes(key) || !valid(key, value)) throw new Error(t('Invalid value for ', 'Недопустимое значение для ') + key)
   }
   if (changes.length > 1 && changes.some(([key]) => reenumerates(key))) {
-    throw new Error('Режим Direct необходимо менять отдельно')
+    throw new Error(t('Change Direct Mode separately', 'Режим Direct необходимо менять отдельно'))
   }
   if (changes.some(([key]) => key.startsWith('voiceParam'))) {
     const batch: Params = Object.fromEntries(changes)
-    if (!validVoiceGroup(batch)) throw new Error('Нужны все восемь параметров одного пресета Voice Morph')
+    if (!validVoiceGroup(batch)) throw new Error(t(
+      'Provide all eight values from one Voice Morph preset',
+      'Нужны все восемь параметров одного пресета Voice Morph',
+    ))
     const ordered = changes.filter(([key]) => !key.startsWith('voiceParam') && key !== 'voiceMorph')
     for (const key of voiceKeys) ordered.push([key, Math.fround(batch[key]!)])
     if (batch.voiceMorph !== undefined) ordered.push(['voiceMorph', batch.voiceMorph])

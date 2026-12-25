@@ -1,10 +1,11 @@
 import type { Codec, Key, Values } from '../contracts'
+import { t } from '../i18n'
 import { reenumerates, type Setting } from './model'
 
 const filter = { vendorId: 0x041e, productId: 0x3256, usagePage: 0xff00, usage: 1 }
 const lockName = 'sbx-web:041e:3256'
 const delay = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
-const gone = () => new Error('Соединение с G6 закрыто')
+const gone = () => new Error(t('The G6 connection is closed', 'Соединение с G6 закрыто'))
 class CommandRejected extends Error {}
 export class ReconciledError extends Error {}
 
@@ -21,7 +22,10 @@ export function isControlDevice(device: HIDDevice) {
 
 function unique(devices: HIDDevice[]) {
   const matches = devices.filter(isControlDevice)
-  if (matches.length > 1) throw new Error('Обнаружено несколько G6. Оставьте подключённой одну карту')
+  if (matches.length > 1) throw new Error(t(
+    'Multiple G6 devices detected. Keep only one connected.',
+    'Обнаружено несколько G6. Оставьте подключённой одну карту',
+  ))
   return matches[0]
 }
 
@@ -36,7 +40,7 @@ export async function grantedControl() {
 function acquire(locks: LockManager) {
   return new Promise<() => void>((resolve, reject) => {
     locks.request(lockName, { ifAvailable: true }, lock => {
-      if (!lock) throw new Error('G6 уже открыта на другой вкладке этого сайта')
+      if (!lock) throw new Error(t('The G6 is already open in another tab on this site', 'G6 уже открыта на другой вкладке этого сайта'))
       return new Promise<void>(release => resolve(release))
     }).catch(reject)
   })
@@ -68,14 +72,17 @@ export class HidLink {
 
   async connect(granted?: HIDDevice) {
     if (!globalThis.isSecureContext || !globalThis.navigator?.hid) {
-      throw new Error('Нужен браузер с WebHID и защищённое соединение или localhost')
+      throw new Error(t(
+        'Use a browser with WebHID over HTTPS or on localhost.',
+        'Нужен браузер с WebHID и защищённое соединение или localhost',
+      ))
     }
-    if (!navigator.locks) throw new Error('В браузере недоступна блокировка Web Locks')
+    if (!navigator.locks) throw new Error(t('Web Locks are unavailable in this browser', 'В браузере недоступна блокировка Web Locks'))
     this.hid = navigator.hid
     // This call must stay before the first await to preserve user activation.
     const chosen = granted ?? unique(await this.hid.requestDevice({ filters: [filter] }))
     if (this.closed) throw gone()
-    if (!chosen) throw new Error('Не выбран управляющий HID-интерфейс G6')
+    if (!chosen) throw new Error(t('No G6 HID control interface selected', 'Не выбран управляющий HID-интерфейс G6'))
     const release = await acquire(navigator.locks)
     if (this.closed) {
       release()
@@ -84,19 +91,25 @@ export class HidLink {
     this.release = release
     this.hid.addEventListener('disconnect', this.detached)
     this.hid.addEventListener('connect', this.attached)
-    if (unique(await this.hid.getDevices()) !== chosen) throw new Error('Список устройств изменился. Выберите G6 ещё раз')
+    if (unique(await this.hid.getDevices()) !== chosen) throw new Error(t(
+      'The device list changed. Select the G6 again.',
+      'Список устройств изменился. Выберите G6 ещё раз',
+    ))
     await this.open(chosen)
   }
 
   private async open(target: HIDDevice) {
     if (this.closed) throw gone()
-    if (target.opened) throw new Error('Интерфейс G6 уже занят')
+    if (target.opened) throw new Error(t('The G6 interface is already in use', 'Интерфейс G6 уже занят'))
     this.target = target
     try {
       await target.open()
     } catch {
       if (this.target === target) this.target = undefined
-      throw new Error('Не удалось открыть G6. Проверьте права на HID и закройте другие приложения управления')
+      throw new Error(t(
+        'Could not open the G6. Check HID permissions and close other apps that control the device.',
+        'Не удалось открыть G6. Проверьте права на HID и закройте другие приложения управления',
+      ))
     }
     if (this.closed || this.target !== target) {
       await target.close().catch(() => {})
@@ -107,7 +120,7 @@ export class HidLink {
 
   private attached = ({ device }: HIDConnectionEvent) => {
     if (!this.closed && !this.switching && this.target && device !== this.target && isControlDevice(device)) {
-      this.events.lost('Подключена вторая G6. Выберите одну карту заново')
+      this.events.lost(t('A second G6 was connected. Select a single device again.', 'Подключена вторая G6. Выберите одну карту заново'))
     }
   }
 
@@ -117,7 +130,7 @@ export class HidLink {
     this.target = undefined
     this.pending?.finish(gone())
     if (this.switching) this.events.reconnecting()
-    else this.events.lost('G6 отключена. Подключите карту заново')
+    else this.events.lost(t('The G6 was disconnected. Reconnect the device.', 'G6 отключена. Подключите карту заново'))
   }
 
   private input = ({ device, reportId, data }: HIDInputReportEvent) => {
@@ -133,7 +146,7 @@ export class HidLink {
     const pending = this.pending
     if (ack && pending) {
       if (ack.status !== 0 && (ack.cmd === pending.report[1] || ack.cmd === this.writing)) {
-        pending.finish(new CommandRejected('Карта отклонила команду, код ' + ack.status))
+        pending.finish(new CommandRejected(t('The device rejected the command, code ', 'Карта отклонила команду, код ') + ack.status))
       } else if (ack.cmd === pending.report[1] && !pending.key) pending.finish()
     }
     if (!values) return
@@ -152,7 +165,7 @@ export class HidLink {
   private async exchange(report: Uint8Array, key?: Key) {
     const device = this.target
     if (this.closed || !device?.opened) throw gone()
-    if (report.byteLength !== 64 || this.pending) throw new Error('Некорректная HID-транзакция')
+    if (report.byteLength !== 64 || this.pending) throw new Error(t('Invalid HID transaction', 'Некорректная HID-транзакция'))
     let timer: ReturnType<typeof setTimeout>
     let pending: Pending
     const answer = new Promise<string | number | undefined>((resolve, reject) => {
@@ -164,7 +177,7 @@ export class HidLink {
     })
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
-        const error = new Error('G6 не завершила отправку. Подключите карту заново')
+        const error = new Error(t('The G6 transfer timed out. Reconnect the device.', 'G6 не завершила отправку. Подключите карту заново'))
         if (!this.switching) this.events.lost(error.message)
         else void this.unbind()
         reject(error)
@@ -230,7 +243,10 @@ export class HidLink {
       if (!this.target?.opened || this.target !== candidate) {
         await this.unbind()
         if (!this.events.autoReconnect()) {
-          throw new Error('Связь после Direct прервана. Подключите G6 вручную и проверьте режим')
+          throw new Error(t(
+            'Connection lost after switching Direct Mode. Reconnect the G6 manually and check the mode.',
+            'Связь после Direct прервана. Подключите G6 вручную и проверьте режим',
+          ))
         }
         if (!candidate) {
           await delay(350)
@@ -253,7 +269,10 @@ export class HidLink {
         if (this.closed) throw gone()
         if (!candidate?.opened || candidate !== this.target) continue
         if (rejected || !confirmed || !refreshed) {
-          throw new ReconciledError(rejected?.message ?? 'Карта не подтвердила режим. Показано состояние после чтения')
+          throw new ReconciledError(rejected?.message ?? t(
+            'The device did not confirm the mode. Showing the settings read from the device.',
+            'Карта не подтвердила режим. Показано состояние после чтения',
+          ))
         }
       } catch (error) {
         if (this.closed || error instanceof ReconciledError) throw error
@@ -268,15 +287,18 @@ export class HidLink {
       if (candidate === final && final === this.target && final.opened) return
     }
     if (this.closed) throw gone()
-    throw new Error('После Direct выберите G6 заново. ' +
-      (trouble instanceof Error ? trouble.message : 'Разрешённое устройство не появилось'))
+    throw new Error(t('Select the G6 again after switching Direct Mode. ', 'После Direct выберите G6 заново. ') +
+      (trouble instanceof Error ? trouble.message : t('The authorized device did not reappear.', 'Разрешённое устройство не появилось')))
   }
 
   async write(key: Setting, expected: number, reports: Uint8Array[], scan?: () => Promise<boolean>, beforeReport?: () => void) {
     this.switching = reenumerates(key)
     try {
       if (this.switching) {
-        if (reports.length !== 1 || !scan) throw new Error('Для Direct требуется одна команда и повторное чтение')
+        if (reports.length !== 1 || !scan) throw new Error(t(
+          'Direct Mode requires a single command followed by a fresh read.',
+          'Для Direct требуется одна команда и повторное чтение',
+        ))
         beforeReport?.()
         let rejected: Error | undefined
         try {
@@ -296,9 +318,15 @@ export class HidLink {
       const confirmed = await this.read(key, expected)
       this.writing = undefined
       if (scan && (!await scan() || !confirmed)) {
-        throw new ReconciledError('Карта не подтвердила изменение. Показано состояние после чтения')
+        throw new ReconciledError(t(
+          'The device did not confirm the change. Showing the settings read from the device.',
+          'Карта не подтвердила изменение. Показано состояние после чтения',
+        ))
       }
-      if (!confirmed) throw new Error('G6 не подтвердила изменение ' + key + '. Обновите состояние')
+      if (!confirmed) throw new Error(t(
+        `The G6 did not confirm the change to ${key}. Refresh the device settings.`,
+        `G6 не подтвердила изменение ${key}. Обновите состояние`,
+      ))
     } finally {
       this.writing = undefined
       this.switching = false

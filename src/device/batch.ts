@@ -1,10 +1,14 @@
 import type { Snapshot, Values } from '../contracts'
+import { t } from '../i18n'
 import type { HidLink } from './hid'
 import { sbxEffects, sbxSwitch, type Setting } from './model'
 
 export class StaleBatch extends Error {
   constructor() {
-    super('Состояние G6 изменилось или не подтверждено. Пакет остановлен. Обновите настройки перед продолжением')
+    super(t(
+      'The G6 settings changed or could not be verified. Batch stopped. Refresh the settings before continuing.',
+      'Состояние G6 изменилось или не подтверждено. Пакет остановлен. Обновите настройки перед продолжением',
+    ))
   }
 }
 

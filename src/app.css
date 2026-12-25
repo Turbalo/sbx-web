@@ -3,8 +3,13 @@
 svg.lucide{width:19px;height:19px;stroke-width:1.8;flex:none}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,2.3vw,34px);font-weight:750;line-height:1.28;letter-spacing:-1px}h2{font-size:22px;line-height:1.4;letter-spacing:-.5px}h3{font-size:18px;letter-spacing:-.3px}p,.tips,.empty{color:var(--dim);line-height:1.6}.mono,.gain,.scale,.band-name,.range span,.color-picker{font-family:var(--mono);font-weight:500}.mono{font-size:12px}
 .shell{display:grid;grid-template-columns:var(--side) 1fr;min-height:100dvh;background:var(--base)}
 .sidebar{display:flex;flex-direction:column;background:#151619;border-right:1px solid #292a2e;position:sticky;top:0;height:100dvh;overflow:auto;scrollbar-width:thin;z-index:2}
-.logo{display:flex;align-items:center;justify-content:flex-start;font-size:24px;letter-spacing:-1.1px;font-weight:840;padding-left:30px;min-height:78px;border-bottom:1px solid #292a2e;gap:5px}
-.logo svg{width:32px;height:32px;color:var(--accent);margin-right:6px}.logo span{font-weight:520;color:#bfc0c6}
+.logo{display:flex;align-items:center;justify-content:flex-start;font-size:21px;letter-spacing:-.85px;font-weight:840;padding:0 16px 0 20px;min-height:78px;border-bottom:1px solid #292a2e;gap:5px}
+.languages{display:flex;gap:2px;margin-left:auto;flex:none;padding:3px;border-radius:8px;background:#0e0f11;border:1px solid #313239}
+.languages button{min-width:31px;height:27px;border-radius:5px;font:600 12px/1 'Manrope Variable',sans-serif;letter-spacing:.2px;color:var(--dim)}
+.languages button:hover{color:#fff;background:#24252a}
+.languages [aria-pressed=true]{background:#34353a;color:#fff}
+@media(min-width:861px) and (max-width:1100px){.sidebar .logo{font-size:19px;gap:3px;padding:0 11px}.sidebar .logo svg{width:22px;margin-right:2px}}
+.logo svg{width:26px;height:30px;color:var(--accent);margin-right:3px}.logo span{font-weight:520;color:#bfc0c6}
 .device-art{display:flex;flex-direction:column;align-items:center;padding:20px 0 25px;border-bottom:1px solid var(--line);margin:0 21px}
 .device-art img{width:98%;height:clamp(80px,12.6vh,133px);object-fit:contain;filter:drop-shadow(0 6px 8px #0005);margin-bottom:8px}.device-art b{font-size:15px;letter-spacing:-.25px;font-weight:730}
 .status{font-size:12px;font-weight:550;color:#a7a8af;gap:7px;line-height:1.3;margin-top:7px}.status i,.dot{background:var(--accent);box-shadow:0 0 8px #ff7b3230;border-radius:50%;display:inline-block;height:7px;width:7px}.status i{background:#858892}.status.live i{background:#6fdfa0}.status:hover{color:white}
