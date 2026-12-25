@@ -1,6 +1,7 @@
 import {type ReactNode} from 'react'
 import { AudioLines, Cable, Check, ChevronRight, Download, Headphones, Info, Mic, MonitorSpeaker, MousePointerClick, Palette, Radio, Volume2, SlidersHorizontal, Power, Speaker } from 'lucide-react'
 import { Slider, Switch, Select } from './components'
+import { MicEq } from './MicEq'
 import { EffectGlyph, hasEffectGlyph, type EffectGlyphName } from './EffectGlyph'
 import {label,effects,match} from './presets'
 import {voices} from './codec/voices'
@@ -88,17 +89,12 @@ export function Panels({values:v,state,page,presets,micTab,tab,allowed,set,patch
     disabledValue={k==='filter'?3:undefined} onChange={n=>set(k,n)}/>
   const slider=(k:K,extra=false)=><Slider name={label[k]} disabled={!allowed(k)||extra} value={v[k]} onChange={n=>set(k,n)}/>
   const color=hue(v.color??0)
-  const micPresets=(mode:'micBand'|'voiceParam')=>{
-    const first=(mode+'1') as K
-    const all = mode==='voiceParam'
-      ? voices.map(p=>({id:p.name,name:p.name,headphones:p.params}))
-      : presets.filter(p=>p.kind==='other'&&p.headphones[first]!=null)
-    const current=all.find(p=>match(p.headphones,v))
-    if(!all.length)return <p className="note">{t('Go to Presets and import PresetConfig.json from the G6 folder.','Импортируйте PresetConfig.json из папки G6 в разделе «Пресеты».')}</p>
-    return <div className="select"><select aria-label={mode==='micBand'?t('Microphone preset','Пресет микрофона'):t('Voice preset','Пресет голоса')} value={current?.id??''}
-      disabled={!allowed(first)} onChange={e=>{const p=all.find(p=>p.id===e.target.value);if(p)patch(p.headphones)}}>
+  const voicePresets=()=>{
+    const current=voices.find(p=>match(p.params,v))
+    return <div className="select"><select aria-label={t('Voice preset','Пресет голоса')} value={current?.name??''}
+      disabled={!allowed('voiceParam1')} onChange={e=>{const p=voices.find(p=>p.name===e.target.value);if(p)patch(p.params)}}>
       <option disabled value="">{t('Choose a preset','Выберите пресет')}</option>
-      {all.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><ChevronRight style={{transform:'rotate(90deg)'}}/></div>
+      {voices.map(p=><option key={p.name} value={p.name}>{p.name}</option>)}</select><ChevronRight style={{transform:'rotate(90deg)'}}/></div>
   }
   if(page==='sbx')return <section className="effects">
     {effects.map(k=>{
@@ -143,14 +139,8 @@ export function Panels({values:v,state,page,presets,micTab,tab,allowed,set,patch
       {line('micSmartVolume',t('Automatically adjusts voice volume','Автоматическая регулировка громкости голоса'))}
       {line('echoCancellation',t('Reduces echo when using speakers','Снижает эхо при использовании колонок'))}
     </Group>:<>
-      <Group title={label.micEq} icon={<SlidersHorizontal/>}>
-        {line('micEq')}<Row title={t('Curve','Кривая')}>{micPresets('micBand')}</Row>
-        {Array.from({length:8},(_,i)=>{
-          const k=('micBand'+(i+1)) as K
-          const title=t('Band ','Полоса ')+(i+1)
-          return <Row title={title} key={k}><Slider name={title} value={v[k]} min={-12} max={12} step={0.5} unit={t('dB','дБ')} disabled={!allowed(k)} onChange={n=>set(k,n)}/></Row>})}
-      </Group>
-      <Group title="Voice Morph" icon={<AudioLines/>}>{line('voiceMorph')}<Row title={t('Voice','Голос')}>{micPresets('voiceParam')}</Row></Group>
+      <MicEq values={v} presets={presets} allowed={allowed} set={set} patch={patch}/>
+      <Group title="Voice Morph" icon={<AudioLines/>}>{line('voiceMorph')}<Row title={t('Voice','Голос')}>{voicePresets()}</Row></Group>
     </>}
     <p className="note"><Info/>{t('Manage the recording source, monitoring and system mixer in your OS sound settings.','Источник записи, мониторинг и системный микшер управляются в настройках звука ОС.')}</p>
   </>
@@ -188,6 +178,9 @@ export function Panels({values:v,state,page,presets,micTab,tab,allowed,set,patch
           <button className="btn primary" onClick={()=>connect(false)} disabled={state.busy}><Cable/>{t('Connect G6','Подключить G6')}</button>}</Row>
       <Row title={label.firmware}><span className="mono">{state.demo?'—':v.firmware??t('No response','Нет ответа')}</span></Row>
       <Row title={t('Control interface','Управляющий интерфейс')}><span className="mono">041E:3256 · FF00:0001</span></Row>
+      <Row title={t('Public website','Сайт приложения')}>
+        <a className="link-btn" href="https://sbx-web.pages.dev/" target="_blank" rel="noopener noreferrer">https://sbx-web.pages.dev/ ↗</a>
+      </Row>
       <Row title={t('G6 settings','Настройки G6')} help={t('Opening the panel or reading settings leaves the sound unchanged.','Открытие панели и повторное чтение не меняют звук.')}><button className="btn" onClick={refresh} disabled={state.status!=='ready'||state.busy}>{t('Refresh','Перечитать')}</button></Row>
       {!state.demo&&<Row title={t('Demo mode','Демонстрация')} help={t('Disconnect the G6 from this panel and try settings without writing to the device.','Отключает карту от панели. Можно пробовать настройки без записи на устройство.')}><button className="btn" disabled={state.busy} onClick={()=>connect(true)}>{t('Enable','Включить')}</button></Row>}
     </Group>

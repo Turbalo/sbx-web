@@ -16,7 +16,7 @@ import { voiceKeys } from './codec/voices'
 import {createDevice} from './device'
 import {emptyLibrary, openLibrary, addPreset, listPresets, importFiles, selectedId,type Library} from './library'
 import {language,locale,t,setLanguage,updateDocumentLanguage,type Language} from './i18n'
-import {presetName,builtins,flat,match,pick,label,valueName} from './presets'
+import {presetName,presetKey,availablePresets,flat,match,pick,label,valueName} from './presets'
 import {Dialog,IconButton,Switch} from './components'
 import {Panels,OutSelect,names,type Page} from './Panels'
 import {Equalizer} from './Equalizer'
@@ -118,11 +118,11 @@ function App({device}:{device:Device}){
   const count=changes.length
   const kind=page==='sbx'?'sbx':'eq'
   const onProfile=page==='eq'||page==='sbx'
-  const items=useMemo(()=>[...builtins,...listPresets(lib)], [lib,lang])
+  const items=useMemo(()=>availablePresets(listPresets(lib)), [lib,lang])
   const profiles=items.filter(p=>p.kind===kind)
   const selected=useMemo(()=>selectedId(lib,kind,output),[lib,kind,output])
   const matches=profiles.filter(p=>match(presetScope(p,output),v))
-  const current=matches.find(p=>p.id===last)??matches.find(p=>p.id===selected)??matches[0]
+  const current=matches.find(p=>presetKey(p)===last)??matches.find(p=>p.id===selected&&p.source!=='user')??(matches.length===1?matches[0]:undefined)
   const armed=entries(draft).some(([k])=>modes.includes(k))
   const disconnect=()=>{if(count||writer.busy)fail(t('Wait for the write to finish or discard your changes.','Дождитесь записи или отмените правки.'));else{pause(true);void device.disconnect()}}
   function clear(keepSelection=false){setDraft({});history.current=[];lastGesture.current=-1;guard.current=null;if(!keepSelection){setLast('');source.current={}}}
@@ -234,7 +234,7 @@ function App({device}:{device:Device}){
     if(changed.some(([k])=>!state.writable.includes(k))){fail(t('Some profile settings are unavailable. Check Direct Mode, Scout Mode and the active output.','В текущем режиме часть профиля недоступна. Проверьте Direct, Scout и активный выход.'));return}
     if(options.live){
       if(!changed.length)return true
-      const full=voiceKeys.some(k=>k in p)||'sbx' in p&&p.sbx!==active.sbx
+      const full=voiceKeys.some(k=>k in p)||p.sbx!=null
       const values=full?p:Object.fromEntries(changed)
       if(!writer.edit(values,gesture.current)){
         fail(t('Setting unavailable. Wait for the write to finish and check the G6 mode.','Параметр временно недоступен. Дождитесь завершения записи и проверьте режим G6.'))
@@ -248,7 +248,7 @@ function App({device}:{device:Device}){
     if(armed&&changed.some(([k])=>!(k in draft))){fail(t('Apply or cancel the mode change first.','Сначала примените или отмените переключение режима.'));return}
     const next={...(replace?{}:draft),...p}
     const nextDraft=Object.fromEntries(entries(next).filter(([k,n])=>differs(k,active[k],n))) as Params
-    if(nextDraft.sbx!=null)for(const k of ['surround','crystalizer','bass','smartVolume','dialog','eq'] as const)if(next[k]!=null)nextDraft[k]=next[k]
+    if(next.sbx!=null && Object.keys(nextDraft).length)for(const k of ['sbx','surround','crystalizer','bass','smartVolume','dialog','eq'] as const)if(next[k]!=null)nextDraft[k]=next[k]
     if(voiceKeys.some(k=>k in nextDraft)) for(const k of voiceKeys)if(next[k]!=null)nextDraft[k]=next[k]
     if(!Object.keys(nextDraft).length){clear();fail('');return true}
     if(!guard.current)guard.current=active
@@ -284,13 +284,13 @@ function App({device}:{device:Device}){
     for(const [k] of entries(params)) delete staged[k]
     if(p.kind==='other'){micPreset(params);return}
     if(!patch({...staged,...params},true))return
-    setLast(p.id)
+    setLast(presetKey(p))
     if(p.kind==='eq'||p.kind==='sbx')source.current[p.kind]=p
     if(ignored.length)notify(t('Switch separately · ','Отдельно переключите ')+ignored.join(', '))
   }
   function cycle(delta:number){
-    const idx=profiles.findIndex(p=>p.id===current?.id)
-    choose(profiles[(idx+delta+profiles.length)%profiles.length])
+    const idx=current?profiles.indexOf(current):-1
+    choose(profiles[idx<0?(delta>0?0:profiles.length-1):(idx+delta+profiles.length)%profiles.length])
   }
   async function save(){
     const params=pick(v,kind)
@@ -298,7 +298,7 @@ function App({device}:{device:Device}){
     const p:Preset={name:saveName.trim(),kind,id:crypto.randomUUID(),source:'user',
       headphones:output===4?params:previous?.headphones??params,speakers:output===2?params:previous?.speakers??params}
     setSaving(true)
-    try{await update(await addPreset(lib,p));setLast(p.id);dialog(null);notify(t('Preset saved in this browser','Пресет сохранён в этом браузере'))}
+    try{await update(await addPreset(lib,p));setLast(presetKey(p));dialog(null);notify(t('Preset saved in this browser','Пресет сохранён в этом браузере'))}
     catch(e){fail(errorText(e));dialog(null)}
     finally{setSaving(false)}
   }
@@ -337,7 +337,7 @@ function App({device}:{device:Device}){
     active.direct===1&&['eq','sbx','scout','mic'].includes(page)?t('Processing is disabled in Direct Mode. To edit, turn off Direct Mode','В Direct Mode обработка отключена. Для редактирования выключите Direct')+(options.live?'.':t(' and apply the change.',' и примените изменение.')):
     active.scout===1&&onProfile?t('Scout Mode temporarily disables SBX and the equalizer.','Scout Mode временно отключает SBX и эквалайзер.'):null
   const visibleError=error||state.error
-  const chosenList=profiles.filter(p=>presetName(p).toLowerCase().includes(needle.toLowerCase()))
+  const chosenList=profiles.filter(p=>(presetName(p)+' '+origin(p)).toLowerCase().includes(needle.trim().toLowerCase()))
   return <div className="shell" onPointerDownCapture={()=>gesture.current++} onKeyDownCapture={e=>{if(!e.repeat)gesture.current++}}>
     <aside className={drawer?'sidebar open':'sidebar'}>
       <Logo onChange={switchLanguage}/>
@@ -387,7 +387,7 @@ function App({device}:{device:Device}){
         {!state.demo&&!real&&state.status==='disconnected'&&<div className="banner"><Cable/>{t('Connect your device or try demo mode.','Подключите карту или включите демонстрацию.')}<button className="link-btn" onClick={()=>connect(true)}>{t('Demo mode','Деморежим')}</button></div>}
         {onProfile&&<div className={'preset-bar '+(page==='eq'?'eq-bar':'')}>
           <button className="picker" disabled={!ready||sending} aria-label={t('Choose preset','Выбрать пресет')} onClick={()=>{search('');dialog('pick')}}>
-            <Waves/><span>{current?presetName(current):(count?t('Custom','Свои настройки'):t('G6 settings','Настройки G6'))}</span><ChevronDown/>
+            <Waves/><span>{current?presetName(current):matches.length>1?t(matches.length+' matching presets','Совпадений · '+matches.length):(count?t('Custom','Свои настройки'):t('G6 settings','Настройки G6'))}</span><ChevronDown/>
           </button>
           <div className="prev-next"><IconButton title={t('Previous preset','Предыдущий пресет')} disabled={!ready||!!warning} onClick={()=>cycle(-1)}><ChevronLeft/></IconButton>
           <IconButton title={t('Next preset','Следующий пресет')} disabled={!ready||!!warning} onClick={()=>cycle(1)}><ChevronRight/></IconButton></div>
@@ -416,8 +416,8 @@ function App({device}:{device:Device}){
     {notice&&<div className="toast" role="status"><Check/>{notice}</div>}
     {modal==='pick'&&<Dialog title={page==='eq'?t('Equalizer presets','Пресеты эквалайзера'):t('SBX profiles','Профили SBX')} close={()=>dialog(null)}>
       <label className="search"><Search/><input value={needle} autoFocus placeholder={t('Preset name','Название пресета')} onChange={e=>search(e.target.value)}/></label>
-      <div className="pick-list">{chosenList.map(p=><button key={p.id} disabled={!!warning} onClick={()=>choose(p)} aria-pressed={current?.id===p.id}>
-        <span>{presetName(p)}</span>{selected===p.id&&<b>Command</b>}<small>{origin(p)}</small>{p.id===current?.id&&<Check/>}</button>)}
+      <div className="pick-list">{chosenList.map(p=><button key={presetKey(p)} disabled={!!warning} onClick={()=>choose(p)} aria-pressed={current===p}>
+        <span>{presetName(p)}</span>{p.source!=='user'&&selected===p.id&&<b>Command</b>}<small>{origin(p)}</small>{p===current&&<Check/>}</button>)}
         {!chosenList.length&&<p>{t('No matching preset','Пресет не найден')}</p>}</div>
       {warning&&<p>{warning}</p>}
       <button className="link-btn" onClick={()=>navigate('library')}>{t('Manage presets ','Управление пресетами ')}<ArrowRight/></button>

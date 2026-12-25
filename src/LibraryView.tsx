@@ -3,7 +3,7 @@ import {Download, Upload, Search, FolderInput, ArrowUpRight, Trash2, Check, File
 import type {Params, Preset, PresetKind} from './contracts'
 import {Dialog, IconButton} from './components'
 import {listPresets, importFiles, deletePreset, exportLibrary, selectedId, restoreVersion, type Library} from './library'
-import {builtins,label,presetName,valueName} from './presets'
+import {builtins,creativeReference,isMicCurve,label,presetKey,presetName,valueName} from './presets'
 import {localized,t} from './i18n'
 export const sourceName=localized(
   {user:'My presets',factory:'Factory',local:'From Command'},
@@ -13,7 +13,10 @@ const kindName=localized(
   {eq:'Equalizer',sbx:'SBX',lighting:'Lighting',other:'Other'},
   {eq:'Эквалайзер',sbx:'SBX',lighting:'Подсветка',other:'Прочие'},
 )
-export const origin=(p:Preset)=>p.source==='factory'&&builtins.some(b=>b.id===p.id)?'SBX Web':sourceName[p.source]
+export const origin=(p:Preset)=>creativeReference(p)?'Creative G6':builtins.includes(p)?'SBX Web':sourceName[p.source]
+type Filter=PresetKind|'all'|'mic'
+const category=(p:Preset)=>isMicCurve(p)?'mic':p.kind
+const categoryName=(key:Filter)=>key==='all'?t('All','Все'):key==='mic'?t('Mic EQ','EQ микрофона'):kindName[key]
 type Pair={factory:Preset,local:Preset}
 function compare(pair:Pair,side:'headphones'|'speakers') {
   const a=pair.factory[side], b=pair.local[side]
@@ -38,7 +41,7 @@ function Comparison({pair,close,choose,live}:{pair:Pair,close:()=>void,choose:(p
   </Dialog>
 }
 export function LibraryView({lib,update,notify,choose,items,output,live}:{lib:Library,update:(value:Library)=>Promise<void>,notify:(s:string)=>void,choose:(p:Preset)=>void,items:Preset[],output:2|4,live:boolean}) {
-  const [search,q]=useState(''),[kind,filter]=useState<PresetKind|'all'>('all')
+  const [search,q]=useState(''),[kind,filter]=useState<Filter>('all')
   const [originFilter,source]=useState<'local'|'factory'>('local')
   const [pending,preview]=useState<Library>()
   const [busy,setBusy]=useState(false)
@@ -48,7 +51,7 @@ export function LibraryView({lib,update,notify,choose,items,output,live}:{lib:Li
   const [pair,setPair]=useState<Pair>()
   const [error,report]=useState('')
   const files=useRef<HTMLInputElement>(null), folder=useRef<HTMLInputElement>(null)
-  const chosen=items.filter(p=>(kind==='all'||p.kind===kind)&&(presetName(p)+' '+origin(p)).toLowerCase().includes(search.trim().toLowerCase()))
+  const chosen=items.filter(p=>(kind==='all'||category(p)===kind)&&(presetName(p)+' '+origin(p)).toLowerCase().includes(search.trim().toLowerCase()))
   function close(){if(!busy){setModal(null);preview(undefined);report('')}}
   async function run(action:()=>Promise<void>){
     setBusy(true); report('')
@@ -66,7 +69,7 @@ export function LibraryView({lib,update,notify,choose,items,output,live}:{lib:Li
     a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);setModal(null)
   }
   const sourceIds=[selectedId(lib,'eq',output),selectedId(lib,'sbx',output)]
-  const versions=new Map(items.map(p=>[p.id.toLowerCase(),p]))
+  const versions=new Map(items.filter(p=>p.source!=='user').map(p=>[p.id.toLowerCase(),p]))
   const modalTitle={
     upload:t('Import presets','Импорт пресетов'),
     delete:t('Delete preset?','Удалить пресет?'),
@@ -82,18 +85,18 @@ export function LibraryView({lib,update,notify,choose,items,output,live}:{lib:Li
     </div>
     {lib.preview&&<p className="note"><FileArchive/>{t('This local preview of Command settings excludes the original files. Import G6-backup.json to include them.','Открыта локальная копия настроек Command без исходных файлов. Для переноса оригиналов импортируйте G6-backup.json.')}</p>}
     <div className="chips">
-      {(['all','eq','sbx','lighting','other'] as const).map(k=><button key={k} aria-pressed={kind===k} onClick={()=>filter(k)}>{k==='all'?t('All','Все'):kindName[k]}<b>{k==='all'?items.length:items.filter(p=>p.kind===k).length}</b></button>)}
+      {(['all','eq','sbx','mic','lighting','other'] as const).map(k=><button key={k} aria-pressed={kind===k} onClick={()=>filter(k)}>{categoryName(k)}<b>{k==='all'?items.length:items.filter(p=>category(p)===k).length}</b></button>)}
     </div>
     <section className="card records">
       {chosen.length===0?<p className="empty">{t('No matches','Совпадений нет')}</p>:chosen.map(p=>{
-        const linked=sourceIds.includes(p.id)
+        const linked=p.source!=='user'&&sourceIds.includes(p.id)
         const other=p.id.startsWith(p.source+':')&&p.source!=='user'&&p.kind!=='other' ?
           versions.get(p.id.replace(/^[^:]+/,p.source==='local'?'factory':'local').toLowerCase()):undefined
         const pair=other&&other.kind===p.kind?(p.source==='factory'?{factory:p,local:other}:{factory:other,local:p}):undefined
         const canOpen=!!Object.keys(output===4?p.headphones:p.speakers).length
-        return <div className="record" key={p.id}>
+        return <div className="record" key={presetKey(p)}>
           <div className="record-icon">{p.source==='user'?<BookOpen/>:<Layers/>}</div>
-          <div className="record-name"><strong>{presetName(p)}</strong><small>{kindName[p.kind]} · {origin(p)} {linked?t(' · Selected in Command',' · Выбран в Command'):''}</small></div>
+          <div className="record-name"><strong>{presetName(p)}</strong><small>{categoryName(category(p))} · {origin(p)}{isMicCurve(p)&&p.headphones.micBand5==null?t(' · 7/8 bands',' · 7/8 полос'):''} {linked?t(' · Selected in Command',' · Выбран в Command'):''}</small></div>
           {pair&&<IconButton title={t('Compare versions','Сравнить версии')} onClick={()=>setPair(pair)}><GitCompareArrows/></IconButton>}
           {p.id.startsWith('history:')&&<IconButton title={t('Restore version','Восстановить версию')} onClick={()=>{setRevision(p);setModal('restore')}}><History/></IconButton>}
           {p.source==='user'&&<IconButton title={t('Delete','Удалить')} onClick={()=>{setDeleting(p);setModal('delete')}}><Trash2/></IconButton>}
@@ -123,7 +126,7 @@ export function LibraryView({lib,update,notify,choose,items,output,live}:{lib:Li
         <input hidden type="file" ref={folder} multiple {...{webkitdirectory:''}} onChange={read}/>
         <p className="fine">{t('Import the factory and current settings folders separately. Add user.config to restore profile selections. You can save after validation.','Загрузите заводские и рабочие папки отдельно. Для восстановления выбора профилей можно добавить user.config. Сохранение доступно после проверки данных.')}</p>
       </>)}
-      {modal==='export'&&<><p>{t('Download a single JSON file with saved profiles, profile assignments and imported data. Built-in SBX Web examples and pending edits are excluded.','Скачать один JSON с сохранёнными профилями, их привязками и импортированными данными. Встроенные примеры SBX Web и неприменённые правки не включаются.')}</p>
+      {modal==='export'&&<><p>{t('Download a single JSON file with saved profiles, profile assignments and imported data. Built-in presets and pending edits are excluded.','Скачать один JSON с сохранёнными профилями, их привязками и импортированными данными. Встроенные пресеты и неприменённые правки не включаются.')}</p>
         <p className="fine">{t('Original files may contain local paths. Keep your archive private.','Исходные файлы могут содержать локальные пути. Храните архив у себя.')}</p><button className="btn primary" disabled={busy} onClick={()=>run(download)}><Download/>{t('Download JSON','Скачать JSON')}</button></>}
       {modal==='delete'&&deleting&&<><p>{t(
         `“${presetName(deleting)}” will be removed from this browser’s library.`,

@@ -2,7 +2,9 @@
 
 **Control your Creative Sound BlasterX G6 in a desktop browser on Linux or Windows.** SBX Web is an independent, experimental alternative to the Sound Blaster Command control panel. It uses WebHID to communicate with the DAC while the OS handles audio. No account, background service or audio upload. English is the default. Choose **RU** or **EN** beside the SBX Web logo to switch languages without disconnecting. On small screens, open the menu first.
 
-[**Open SBX Web**](https://sbx-web.pages.dev/) · [По-русски](#sbx-web-020-на-русском) · [Contribute](CONTRIBUTING.md) · [Add your sound card](docs/adding-a-device.md) · [AI agent instructions](AGENTS.md) · [MIT license](LICENSE)
+**Live site — [https://sbx-web.pages.dev/](https://sbx-web.pages.dev/)**
+
+[По-русски](#sbx-web-020-на-русском) · [Contribute](CONTRIBUTING.md) · [Add your sound card](docs/adding-a-device.md) · [AI agent instructions](AGENTS.md) · [MIT license](LICENSE)
 
 ![Sound BlasterX G6 control panel with the editable 10-band equalizer in demo mode](docs/sbx-web.png)
 
@@ -12,6 +14,12 @@
 2. Explore demo mode or close other G6 controllers, click **Connect G6** and select the device. Only the G6 (`041e:3256`) is supported. Windows hardware has been tested. Linux hardware testing is still needed. See [USB permissions on Linux](docs/linux-en.md).
 3. **Live writes are on by default.** Select **Write → Manual** to review changes before applying them. Lower the volume before testing Direct Mode, which may briefly interrupt playback or change the system output.
 4. Adjust the 10-band EQ, SBX effects, Scout Mode, mic processing or lighting. Use **Presets → Export** before changing sites or browser profiles. Imported profiles stay in this browser. Keep backups and raw device logs private.
+
+## Creative G6 presets
+
+The site includes 34 playback EQ curves, 22 SBX profiles and 11 microphone EQ curves from the G6 factory settings supplied with Sound Blaster Command 3.4.98.00. Look for **Creative G6** in the preset picker. Eight SBX Web presets are also included. The device reports current settings. It does not identify a unique preset when multiple profiles share these values.
+
+**Microphone → Voice & EQ** lets you select a curve (a group of gains) or adjust a single band (one gain in dB). Preset 4 leaves band 5 untouched because the factory data lists a different frequency there. See [factory settings and verification](docs/g6-factory.md).
 
 ## What works today
 
@@ -31,7 +39,9 @@ The project is independent of Creative. The MIT license covers the project's own
 
 ## SBX Web 0.2.0 на русском
 
-[Открыть SBX Web](https://sbx-web.pages.dev/). Интерфейс по умолчанию на английском. Нажмите **RU** у логотипа в боковом меню. Выбор языка сохранится в этом браузере. Язык можно сменить без переподключения карты.
+**Сайт — [https://sbx-web.pages.dev/](https://sbx-web.pages.dev/)**
+
+Интерфейс по умолчанию на английском. Нажмите **RU** у логотипа в боковом меню. Выбор языка сохранится в этом браузере. Язык можно сменить без переподключения карты.
 
 Веб-панель для **Creative Sound BlasterX G6** с USB ID `041e:3256`. Это экспериментальная версия для проверки на оборудовании. Звуковой поток обслуживает штатная аудиосистема ОС. Панель отправляет команды процессору G6 через WebHID. Для работы не нужны учётная запись, сервер в интернете и фоновая служба.
 
@@ -45,6 +55,12 @@ The project is independent of Creative. The MIT license covers the project's own
 6. В разделе **Устройство** проверьте прошивку и число полученных параметров. **Снимок JSON** сохраняет значения с устройства без редактируемого черновика. Снимок служит для диагностики. Для переноса библиотеки используйте **Пресеты → Экспорт**.
 
 Приложение хранит библиотеку в IndexedDB конкретного адреса, порта и профиля браузера. Между профилями или компьютерами данные переносятся через экспорт. Архив может содержать локальные пути и авторские поля. Не добавляйте его в репозиторий.
+
+## Заводские настройки Creative G6
+
+В приложении доступны 34 кривые эквалайзера воспроизведения, 22 профиля SBX и 11 кривых микрофона из заводской поставки Sound Blaster Command 3.4.98.00 для G6. Их источник обозначен **Creative G6**. Ещё восемь пресетов предлагает SBX Web. Для запуска импорт не нужен.
+
+В разделе **Микрофон → Голос и EQ** кривая задаёт форму эквалайзера сразу для нескольких полос. Ползунок отдельной полосы меняет только её усиление в дБ. Пресет 4 оставляет пятую полосу без изменения из-за несовпадения частоты в заводских данных.
 
 ## Запись и автоподключение
 

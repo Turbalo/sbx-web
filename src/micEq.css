@@ -1,0 +1,98 @@
+.mic-eq>header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding-bottom:18px;
+  border-bottom:1px solid var(--line);
+}
+.group.mic-eq h3{padding:0;border:0}
+.mic-eq-body{
+  display:grid;
+  grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+  padding:22px 0 14px;
+}
+.mic-eq-body h4{font-size:16px;margin:0;letter-spacing:-.22px;font-weight:680}
+.mic-eq-body p{font-size:13px;margin-top:6px}
+.mic-curves{padding-right:clamp(18px,2.2vw,36px)}
+.mic-curves .select{width:100%;margin-top:15px}
+.mic-curves .select select{width:100%;min-width:0}
+.mic-curves p.mic-bypass{margin-top:16px;color:var(--soft)}
+.mic-curves .mic-partial{
+  margin-top:13px;
+  display:flex;
+  gap:8px;
+  align-items:flex-start;
+  overflow-wrap:anywhere;
+  line-height:1.55;
+}
+.mic-curves .mic-partial svg{width:15px;height:15px;color:var(--hot);margin-top:3px}
+.mic-partial strong{color:var(--hot);margin-right:8px;font-weight:650}
+.mic-manual{padding-left:clamp(18px,2.2vw,36px);border-left:1px solid var(--line)}
+.mic-bands{margin-top:12px}
+.mic-band{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  column-gap:18px;
+  min-height:39px;
+  font-size:13px;
+  color:#d5d6de;
+  font-variant-numeric:tabular-nums;
+}
+.mic-band .range{gap:8px}
+.mic-band .range span{min-width:65px}
+.mic-band .range input{
+  --gain-track:linear-gradient(to right,
+    #39393e min(50%,var(--fill)),
+    var(--accent) min(50%,var(--fill)) max(50%,var(--fill)),
+    #39393e max(50%,var(--fill)));
+  background:linear-gradient(#82848e,#82848e) center/1px 13px no-repeat;
+}
+.mic-band .range input::-webkit-slider-runnable-track{background:var(--gain-track)}
+.mic-band .range input::-moz-range-track{background:var(--gain-track)}
+
+/* The plot uses band indices only. A missing reading breaks the line. */
+.mic-graph{
+  margin:22px 0 24px;
+  display:grid;
+  grid-template-columns:32px 1fr;
+  font:11px var(--mono);
+  color:#aaaeba;
+}
+.mic-graph-title{grid-column:1/-1;font:600 12px/1.5 'Manrope Variable',Arial,sans-serif;margin-bottom:16px}
+.mic-graph-scale{display:flex;flex-direction:column;justify-content:space-between;line-height:0}
+.mic-graph-plot{
+  height:115px;
+  display:flex;
+  position:relative;
+  background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 25%);
+  border-bottom:1px solid var(--line);
+}
+.mic-graph-plot svg{width:100%;height:100%;position:absolute;overflow:visible;stroke:var(--hot)}
+.mic-graph-plot svg>*{vector-effect:non-scaling-stroke;stroke-width:2}
+.mic-graph-plot .mic-graph-zero{stroke:#62646d;stroke-width:1;stroke-dasharray:4 4}
+.mic-graph-band{position:relative;flex:1;display:flex;justify-content:center}
+.mic-graph-band i{
+  position:absolute;
+  width:8px;
+  height:8px;
+  border:2px solid var(--hot);
+  border-radius:50%;
+  background:var(--panel);
+  transform:translateY(-50%);
+}
+.mic-graph-band span{position:absolute;top:calc(100% + 9px)}
+
+@media(max-width:660px){
+  .mic-eq>header{padding-bottom:15px}
+  .mic-eq-body{display:block;padding:17px 0 6px}
+  .mic-eq-body h4{font-size:15px}
+  .mic-eq-body p{font-size:12px}
+  .mic-curves{padding:0 0 20px}
+  .mic-graph{margin:22px 0 24px}
+  .mic-graph-plot{height:80px}
+  .mic-manual{border-top:1px solid var(--line);border-left:0;padding:17px 0 0}
+  .mic-band{column-gap:12px;min-height:43px}
+  .mic-band .range span{min-width:58px;font-size:12px}
+}

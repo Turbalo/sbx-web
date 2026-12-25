@@ -155,6 +155,49 @@ async function languages(){
   console.log('OK  English by default, all panels and dialogs, RU/EN persistence and unsaved edits')
 }
 
+async function factoryPresets(){
+  const page=await openPage(null,'en')
+  const pickFactory=async (name,count)=>{
+    await button(page,'Choose preset').click()
+    const factory=page.locator('.pick-list button').filter({hasText:'Creative G6'})
+    assert.equal(await factory.count(),count)
+    await factory.filter({hasText:name}).click()
+    await idle(page)
+    assert.equal(await page.locator('[role=alert]').count(),0)
+  }
+  await pickFactory('Fortnite',34)
+  assert.equal(await page.getByRole('slider',{name:'31 Hz',exact:true}).inputValue(),'2')
+  await nav(page,'SBX')
+  await pickFactory('Movie',22)
+  assert.match(await button(page,'Choose preset').innerText(),/Movie/)
+  await nav(page,'Microphone')
+  await button(page,'Voice & EQ').click()
+  const mic=page.getByRole('combobox',{name:'Microphone preset'})
+  assert.equal(await mic.locator('option:not([value=""])').count(),11)
+  const fifth=page.getByRole('slider',{name:'Band 5',exact:true})
+  await mic.selectOption('factory:builtin-creative-mic-Preset1')
+  await idle(page)
+  assert.equal(await page.locator('.mic-partial').count(),0)
+  assert.equal(await fifth.inputValue(),'3')
+  await mic.selectOption('factory:builtin-creative-mic-Preset4')
+  await idle(page)
+  assert.equal(await fifth.inputValue(),'3')
+  assert.match(await page.locator('.mic-partial').innerText(),/band 5 unchanged/)
+  assert.equal(await page.getByRole('slider',{name:'Band 2',exact:true}).inputValue(),'-5')
+  assert.equal(await page.locator('.mic-graph-band i').count(),8)
+  await fifth.press('ArrowUp')
+  await idle(page)
+  assert.equal(await fifth.inputValue(),'3.5')
+  assert.equal(await mic.inputValue(),'')
+  await nav(page,'Presets')
+  assert.equal(await page.locator('.record').count(),75)
+  await page.locator('.chips button').filter({hasText:'Mic EQ'}).click()
+  assert.equal(await page.locator('.record').count(),11)
+  assert.equal((await trace(page)).requests,0)
+  await page.close()
+  console.log('OK  Creative G6 playback, SBX and mic curves, band 5 preservation, manual override')
+}
+
 async function demo() {
   const page=await openPage()
   const band=firstBand(page)
@@ -593,6 +636,7 @@ try{
   server = await preview({preview:{host:'127.0.0.1',port:0,strictPort:false,open:false}})
   url = 'http://127.0.0.1:'+server.httpServer.address().port
   await languages()
+  await factoryPresets()
   await demo()
   await panels()
   await hid()

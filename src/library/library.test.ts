@@ -10,7 +10,7 @@ import {
   loadLibrary, openLibrary, restoreVersion, saveLibrary, selectedId,
 } from './index'
 import type {Preset} from '../contracts'
-import {builtins, hz, label, presetName, valueName} from '../presets'
+import {availablePresets, builtins, creativePresets, hz, isCreative, label, presetName, valueName} from '../presets'
 import {language, setLanguage} from '../i18n'
 import {origin} from '../LibraryView'
 import {validate} from '../device/model'
@@ -247,6 +247,16 @@ it.skipIf(process.env.SBX_TEST_LOCAL !== '1')('compares local G6 backup to both 
       manual = await importFiles(manual,files,origin)
     }
     expect(manual.files.length).toBe(backup.files.length)
+    // Compare each numeric projection with the independent Command importer,
+    // including the inactive output. Never include personal data in a failure.
+    const factoryRows=listPresets(manual).filter(p=>p.source==='factory')
+    for(const preset of creativePresets){
+      const name=(preset.kind==='other'?'VoiceEq · ':'')+preset.id.split('-').at(-1)
+      const official=factoryRows.find(p=>p.kind===preset.kind&&p.name===name)
+      expect(official?.headphones,preset.id).toEqual(preset.headphones)
+      expect(official?.speakers,preset.id).toEqual(preset.speakers)
+    }
+    expect(availablePresets(factoryRows).filter(isCreative)).toHaveLength(0)
     const manualHashes = new Map(manual.files.map(f=>[f.origin+':'+f.path, f.sha256]))
     for (const f of backup.files) {
       const source = readFileSync(join(f.origin==='factory'?factory:local,f.path))

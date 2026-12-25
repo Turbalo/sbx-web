@@ -1,4 +1,5 @@
 import type {Key, Params, Preset, Values} from './contracts'
+import {acousticEngine, displayNames, microphoneEq, playbackEq} from './g6-factory'
 import {localized, t} from './i18n'
 
 export const hz=[31,62,125,250,500,1000,2000,4000,8000,16000] as const
@@ -43,6 +44,33 @@ function factory(name:string, id:string, profile:Params, kind:Preset['kind']='eq
   return {id:'builtin-'+id,source:'factory',name,kind,headphones:profile,speakers:profile}
 }
 export const flat=eqParams(hz.map(()=>0))
+
+function effectParams(row:number[]):Params {
+  const params:Params={sbx:1,scout:0,smartVolumeMode:0}
+  effects.forEach((key,i)=>{
+    params[key]=row[i*2]
+    params[`${key}Level`]=row[i*2+1]
+  })
+  return params
+}
+function outputPreset(kind:'eq'|'sbx',id:string,hp:number[],sp=hp):Preset {
+  const project=kind==='eq'?eqParams:effectParams
+  return {id:'builtin-creative-'+kind+'-'+id,name:displayNames[id][0],kind,source:'factory',
+    headphones:project(hp),speakers:project(sp)}
+}
+export const creativePresets:Preset[]=[
+  ...playbackEq.map(([id,hp,sp])=>outputPreset('eq',id,hp,sp)),
+  ...acousticEngine.map(([id,hp,sp])=>outputPreset('sbx',id,hp,sp)),
+  ...microphoneEq.map(([id,values])=>{
+    const bands:Params={}
+    values.forEach((gain,i)=>{if(gain!==null)bands[('micBand'+(i+1)) as keyof Params]=gain})
+    return factory(id.replace('Preset','Preset '),'creative-mic-'+id,bands,'other')
+  }),
+]
+export const isCreative=(p:Preset)=>p.source==='factory' && p.id.startsWith('builtin-creative-')
+export const isMicCurve=(p:Preset)=>p.kind==='other' && p.headphones.micBand1!=null
+export const presetKey=(p:Preset)=>p.source+':'+p.id
+
 export const builtins:Preset[]=[
   factory('Динамичный','dynamic',eqParams([4,5,2,-1.5,-3,-1,2,4,2.5,1.5],-3)),
   factory('Ровный','neutral',flat),
@@ -51,8 +79,27 @@ export const builtins:Preset[]=[
   factory('Кинотеатр','cinema',eqParams([3,4,1,-1,-2,1,3,2,2,1],-4)),
   factory('Мягкое звучание','soft',eqParams([1,2,2,1,0,0,-1,-2,-2,-3],-2)),
   factory('Пространство','space',{sbx:1,scout:0,surround:1,surroundLevel:65,crystalizer:1,crystalizerLevel:40,bass:1,bassLevel:25,smartVolume:0,dialog:0},'sbx'),
-  factory('Диалоги','dialog',{sbx:1,scout:0,surround:0,crystalizer:0,bass:0,smartVolume:1,smartVolumeMode:0,smartVolumeLevel:40,dialog:1,dialogLevel:55},'sbx')
+  factory('Диалоги','dialog',{sbx:1,scout:0,surround:0,crystalizer:0,bass:0,smartVolume:1,smartVolumeMode:0,smartVolumeLevel:40,dialog:1,dialogLevel:55},'sbx'),
+  ...creativePresets,
 ]
+
+const commandNames=new Map(creativePresets.map(p=>[
+  p.kind+':'+(isMicCurve(p)?'VoiceEq · ':'')+p.id.split('-').at(-1),p,
+]))
+// Preserve imported IDs for comparisons, Command assignments and history.
+// Never collapse entries just because names or headphone curves happen to match.
+export function creativeReference(p:Preset) {
+  if(isCreative(p))return p
+  if(p.source!=='factory'||!p.id.startsWith('factory:'))return
+  const builtIn=commandNames.get(p.kind+':'+p.name)
+  const same=(a:Params,b:Params)=>Object.keys(a).length===Object.keys(b).length &&
+    Object.entries(a).every(([k,value])=>b[k as keyof Params]===value)
+  if(builtIn&&same(p.headphones,builtIn.headphones)&&same(p.speakers,builtIn.speakers))return builtIn
+}
+export function availablePresets(imported:Preset[]) {
+  const known=new Set(imported.map(creativeReference))
+  return [...builtins.filter(p=>!known.has(p)),...imported]
+}
 // Display-only names. Keep stored data, imported labels and web preset names intact.
 const builtinNames = new Map([
   ['builtin-dynamic','Dynamic'], ['builtin-neutral','Flat'],
@@ -61,6 +108,11 @@ const builtinNames = new Map([
   ['builtin-space','Spatial'], ['builtin-dialog','Dialogue'],
 ])
 export function presetName(p:Preset):string {
+  const ref=creativeReference(p)
+  if(ref){
+    if(isMicCurve(ref))return t(ref.name,ref.name.replace('Preset ','Пресет '))
+    return t(ref.name,displayNames[ref.id.split('-').at(-1)!]?.[1]??ref.name)
+  }
   const english=p.source==='factory' ? builtinNames.get(p.id) : undefined
   return english ? t(english,p.name) : p.name
 }
