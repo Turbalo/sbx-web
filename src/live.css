@@ -1,0 +1,20 @@
+.live-select,.demo-pill{display:inline-flex;align-items:center;gap:9px}
+.live-select{font-weight:600;color:#b7bac3;font-size:13px;height:39px;white-space:nowrap}
+.live-select svg{color:var(--hot);height:16px;width:16px}
+.demo-pill{border:1px solid #3a3d43;color:#c2c5d0;border-radius:6px;padding:3px 7px;font-size:12px;letter-spacing:.2px}
+.status.syncing i{background:#ff9c60}
+.event-list{font-size:13px;color:#d2d3da;list-style:none;padding:0;margin:0 0 10px;max-height:230px;overflow:auto}
+.event-list li{padding:9px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.sync-note svg{flex:none;width:16px;height:16px}
+.apply.automatic .apply-actions{min-width:0}
+.apply .apply-info{min-height:32px}
+.sync-note{color:#b8bac3;font-size:13px;display:flex;align-items:center;gap:8px;margin:12px 0}
+@media(max-width:650px){
+ .apply.automatic{flex-direction:row;align-items:center;gap:6px;padding-top:10px}
+ .apply.automatic .apply-actions{width:auto}
+ .apply.automatic .apply-info{flex:1;column-gap:6px;min-width:130px}
+ .apply .live-select{font-size:12px;gap:7px}
+ .apply .live-select svg{display:none}
+ .apply .demo-pill{font-size:11px}
+ .apply-actions:has(.live-select){justify-content:space-between}
+}

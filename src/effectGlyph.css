@@ -1,0 +1,30 @@
+.row-title.with-glyph{
+  display:flex;
+  align-items:center;
+  gap:13px;
+}
+.with-glyph .effect-glyph{
+  flex:none;
+  width:32px;
+  height:32px;
+  color:var(--hot);
+  pointer-events:none;
+}
+.effect .with-glyph .effect-glyph{
+  width:42px;
+  height:42px;
+}
+.effect-glyph .signal{color:var(--glyph-signal,#ffb078);stroke:currentColor}
+.row:has(> .switch[aria-checked=false], > .range input:disabled, > .select select:disabled) .effect-glyph{
+  color:#9398a5;
+  --glyph-signal:#b6bac5;
+}
+
+@media(max-width:660px){
+  .row-title.with-glyph{gap:10px}
+  .with-glyph .effect-glyph{width:28px;height:28px}
+  .effect .with-glyph .effect-glyph{width:34px;height:34px}
+}
+@media(forced-colors:active){
+  .with-glyph .effect-glyph,.effect-glyph .signal{color:CanvasText}
+}

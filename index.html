@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101113" />
+    <title>SBX Web — Creative Sound BlasterX G6 для Linux и Windows</title>
+    <meta name="description" content="Управляйте Creative Sound BlasterX G6 в Chrome через WebHID. Эквалайзер, SBX, Direct Mode, Scout Mode и пресеты. Независимая альтернатива Sound Blaster Command." />
+    <meta name="keywords" content="Sound BlasterX G6, Sound Blaster Command Linux, Creative G6, WebHID, USB DAC, SBX, эквалайзер, Ubuntu" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SBX Web" />
+    <meta property="og:title" content="SBX Web · Sound BlasterX G6" />
+    <meta property="og:description" content="Панель управления G6 прямо в браузере. Настраивайте эквалайзер, эффекты и пресеты через WebHID в Linux и Windows." />
+    <meta property="og:image" content="https://raw.githubusercontent.com/Turbalo/sbx-web/main/docs/sbx-web.png" />
+    <meta property="og:image:alt" content="Десятиполосный эквалайзер SBX Web для Sound BlasterX G6" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./mark.svg" />
+    <link rel="help" href="https://github.com/Turbalo/sbx-web" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "SBX Web",
+        "description": "Independent WebHID control panel for the Creative Sound BlasterX G6 USB DAC. Adjust the equalizer, SBX effects and Direct Mode from a desktop browser.",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Linux, Windows",
+        "browserRequirements": "Desktop browser with WebHID and Web Locks",
+        "inLanguage": "ru",
+        "isAccessibleForFree": true,
+        "license": "https://github.com/Turbalo/sbx-web/blob/main/LICENSE",
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+      }
+    </script>
+  </head>
+  <body style="margin:0;background:#101113">
+    <div id="root"></div>
+    <noscript style="color:#eee;font:16px system-ui">
+      <h1>SBX Web для Creative Sound BlasterX G6</h1>
+      <p>Для управления эквалайзером, SBX и Direct Mode откройте страницу в настольном Chrome с включённым JavaScript.</p>
+      <a style="color:#ff844a" href="https://github.com/Turbalo/sbx-web">Документация и исходный код на GitHub</a>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

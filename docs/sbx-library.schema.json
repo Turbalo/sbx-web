@@ -1,0 +1,369 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SBX Web — библиотека G6 v1",
+  "description": "Схема экспортируемого файла. Приложение дополнительно проверяет ограничения размера, SHA-256, целостность истории, параметры устройства и поддерживаемые группы VoiceFX.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "preview",
+    "files",
+    "settings",
+    "users"
+  ],
+  "properties": {
+    "format": {
+      "const": "sbx-library"
+    },
+    "version": {
+      "const": 1
+    },
+    "preview": {
+      "type": "boolean"
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "#/$defs/file"
+      }
+    },
+    "settings": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "SelectedProfile",
+          "HPSelectedProfileId",
+          "SPSelectedProfileId",
+          "SelectedEQPreset",
+          "HPSelectedPresetId",
+          "SPSelectedPresetId",
+          "LastAEStates",
+          "DefaultProfile",
+          "SelectedHpEq",
+          "SelectedSpeakerType",
+          "IsUnSynSPHPProfile",
+          "IsUnSynSPHPEQPreset",
+          "SelectedSpeakerChannelMask",
+          "SelectedHeadphoneChannelMask",
+          "SelectedDirectSpeakerChannelMask",
+          "SelectedDirectHeadphoneChannelMask",
+          "HpLastSelectedAudioFormat",
+          "SpLastSelectedAudioFormat",
+          "IsHotKeyEnabled",
+          "HotKeys",
+          "LastEchoCancellationEnabled",
+          "LastSmartVolumeEnabled",
+          "LastNoiseReductionEnabled",
+          "LastMicEqEnabled",
+          "LastVoiceFocusEnabled",
+          "EQSlot0SelectedPresetId",
+          "EQSlot1SelectedPresetId",
+          "EQSlot2SelectedPresetId",
+          "EQSlot3SelectedPresetId",
+          "global.LightingPresetId",
+          "global.LightingSubPresetId",
+          "global.LightingEnabled",
+          "global.CustomPresets",
+          "global.SelectedEQPreset"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "users": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "#/$defs/user"
+      }
+    },
+    "history": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "files",
+        "users"
+      ],
+      "properties": {
+        "files": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/$defs/file"
+          }
+        },
+        "users": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/$defs/revision"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "path",
+        "data",
+        "sha256"
+      ],
+      "properties": {
+        "origin": {
+          "enum": [
+            "factory",
+            "local"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 320,
+          "pattern": "^(?!.*\\/\\.\\.)(?:(?:[Pp][Rr][Oo][Ff][Ii][Ll][Ee][Ss](?:/[Ll][Ii][Gg][Hh][Tt][Ii][Nn][Gg])?|[Pp][Rr][Ee][Ss][Ee][Tt][Ss]/[Ee][Qq])/[^/\\\\:*?\"<>|\\x00-\\x1f]+\\.[Jj][Ss][Oo][Nn]|[Pp][Rr][Ee][Ss][Ee][Tt][Cc][Oo][Nn][Ff][Ii][Gg]\\.[Jj][Ss][Oo][Nn]|[Ss][Pp][Ee][Aa][Kk][Ee][Rr][Ee][Qq][Cc][Oo][Nn][Ff][Ii][Gg][Ss]/[^/\\\\:*?\"<>|\\x00-\\x1f]+\\.[Cc][Ff][Gg])$"
+        },
+        "data": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 5592408,
+          "contentEncoding": "base64",
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "preset",
+        "sha256"
+      ],
+      "properties": {
+        "preset": {
+          "$ref": "#/$defs/user"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "user": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source",
+        "name",
+        "kind",
+        "headphones",
+        "speakers"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^(?!(?:factory|local|history):)"
+        },
+        "source": {
+          "const": "user"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "eq",
+            "sbx",
+            "lighting",
+            "other"
+          ]
+        },
+        "headphones": {
+          "type": "object"
+        },
+        "speakers": {
+          "type": "object"
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "headphones": {
+              "type": "object",
+              "minProperties": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "speakers": {
+              "type": "object",
+              "minProperties": 1
+            }
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "eq"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "headphones": {
+                "$ref": "#/$defs/eq"
+              },
+              "speakers": {
+                "$ref": "#/$defs/eq"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "sbx"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "headphones": {
+                "$ref": "#/$defs/sbx"
+              },
+              "speakers": {
+                "$ref": "#/$defs/sbx"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "lighting"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "headphones": {
+                "$ref": "#/$defs/lighting"
+              },
+              "speakers": {
+                "$ref": "#/$defs/lighting"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "other"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "headphones": {
+                "$ref": "#/$defs/other"
+              },
+              "speakers": {
+                "$ref": "#/$defs/other"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "eq": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(?:preamp|eq(?:31|62|125|250|500|1000|2000|4000|8000|16000))$": {
+          "type": "number",
+          "minimum": -12,
+          "maximum": 12
+        },
+        "^eq$": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "sbx": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(?:sbx|scout|surround|crystalizer|bass|smartVolume|dialog)$": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "^(?:surround|crystalizer|bass|smartVolume|dialog)Level$": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "^smartVolumeMode$": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        }
+      }
+    },
+    "lighting": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(?:lighting|ring)$": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "^color$": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16777215
+        }
+      }
+    },
+    "other": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^micBand[1-8]$": {
+          "type": "number",
+          "minimum": -12,
+          "maximum": 12
+        },
+        "^voiceParam[1-8]$": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,427 @@
+import { useState,useEffect,useRef,useMemo,type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  AudioLines, SlidersVertical, Radar, Headphones, Mic, Radio, SunMedium, LibraryBig, Settings2,
+  Menu, X, Unplug, Cable, Check, RotateCcw, ChevronDown, ChevronLeft, ChevronRight, Save, RefreshCw,
+  CircleAlert, Info, Waves, Undo2, Search, HardDrive, Plug, ArrowRight, LoaderCircle, Zap, Hand,
+} from 'lucide-react'
+import '@fontsource-variable/manrope'
+import '@fontsource/ibm-plex-mono/latin-500.css'
+import './app.css'
+import './controls.css'
+import './live.css'
+import type { Device, Params, Snapshot, Preset, Values } from './contracts'
+import {loadCodec} from './codec'
+import { voiceKeys } from './codec/voices'
+import {createDevice} from './device'
+import {emptyLibrary, openLibrary, addPreset, listPresets, importFiles, selectedId,type Library} from './library'
+import {builtins,flat,match,pick,label,valueName} from './presets'
+import {Dialog,IconButton,Switch} from './components'
+import {Panels,OutSelect,names,type Page} from './Panels'
+import {Equalizer} from './Equalizer'
+import {LibraryView, origin} from './LibraryView'
+import {preferences, savePreferences, paused, pauseConnection, type Preferences} from './preferences'
+import {LiveWriter,restoreValues} from './live'
+
+const nav:[Page,ReactNode][]=[
+  ['eq',<SlidersVertical/>],['sbx',<AudioLines/>],['scout',<Radar/>],['play',<Headphones/>],
+  ['mic',<Mic/>],['decoder',<Radio/>],['light',<SunMedium/>],['library',<LibraryBig/>],['device',<Settings2/>]
+]
+type K=keyof Params
+const entries=(p:Params)=>Object.entries(p) as [K,number][]
+const initial:Snapshot={status:'disconnected',demo:false,busy:false,values:{},writable:[]}
+const modes:K[]=['direct','spdifDirect','output','scout']
+const statusText={connecting:'Подключение',disconnected:'Нет связи',reading:'Чтение G6',ready:'Подключено',reconnecting:'Переподключение',error:'Нет связи'}
+const errorText=(error:unknown)=>error instanceof Error?error.message:'Не удалось выполнить действие'
+const differs=(k:K,a:number|undefined,b:number)=>a==null|| (k.startsWith('voiceParam')?Math.fround(a)!==Math.fround(b):Math.abs(a-b)>.00009)
+const presetScope=(p:Preset,output:number)=>output===2?p.speakers:p.headphones
+function Logo(){return <div className="logo"><svg viewBox="0 0 36 36" aria-hidden="true" fill="none"><path stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" d="M4 15v6m7-12v18m7-24v30m7-23v16m7-12v8"/></svg>SBX <span>Web</span></div>}
+async function restore(library:Library){
+  if(import.meta.env.DEV && !library.files.length && location.hostname==='127.0.0.1'){
+    try{
+      const response=await fetch('/__local-presets',{headers:{'X-SBX-Preview':'1'}})
+      if(response.ok){
+        const f=new File([await response.blob()],'preview.json')
+        return await importFiles(library,[f],'local')
+      }
+    }catch{console.warn('Локальный предпросмотр недоступен')}
+  }
+  return library
+}
+
+function App({device}:{device:Device}){
+  const [page,show]=useState<Page>('eq'), [drawer,menu]=useState(false)
+  const [micTab,tab]=useState(0)
+  const [state,receive]=useState<Snapshot>(initial)
+  const [options,setOptions]=useState(preferences)
+  const settings=useRef(options), suspended=useRef(paused())
+  const probing=useRef(false)
+  function pause(value:boolean){suspended.current=value;pauseConnection(value)}
+  const [draft,setDraft]=useState<Params>({})
+  const [lib,library]=useState(emptyLibrary), [libraryReady,loaded]=useState(false)
+  const [modal,dialog]=useState<'diff'|'pick'|'save'|'changes'|'abandon'|null>(null)
+  const [saveName,name]=useState(''),[needle,search]=useState(''),[last,setLast]=useState('')
+  const source=useRef<Partial<Record<'sbx'|'eq',Preset>>>({})
+  const [notice,notify]=useState(''),[error,fail]=useState(''),[saving,setSaving]=useState(false)
+  const [restorePoint,rollback]=useState<Params|null>(null)
+  const [pendingMode,mode]=useState<Params>({})
+  const [writing,preview]=useState<Params>({})
+  const [confirmed,markConfirmed]=useState(false)
+  const [interrupted,markInterrupted]=useState(false)
+  const [events,log]=useState<string[]>([])
+  function record(text:string){
+    const event=new Date().toLocaleTimeString('ru-RU',{hour12:false})+' · '+text
+    log(list=>[event,...list.slice(0,19)])
+  }
+  function operation(p:Params){
+    const names=entries(p).map(([k,n])=>label[k]+' '+valueName(k,n))
+    return names.length>2?'Группа параметров · '+names.length:names.join(', ')
+  }
+  const session=useRef(state)
+  const stable=useRef<Values>({})
+  const gesture=useRef(0), lastGesture=useRef(-1)
+  const writer=useMemo(()=>new LiveWriter(device,()=>session.current,{
+    show:preview,
+    confirmed:original=>{
+      rollback(original);markConfirmed(true)
+      const s=session.current
+      if(!s.demo)record('Прочитано с G6 · '+operation(Object.fromEntries(entries(original).map(([k])=>[k,s.values[k]]))))
+    },
+    failed:e=>{rollback(null);markConfirmed(false);fail(errorText(e));record(errorText(e))},
+  }),[device])
+  const storage=useRef<Awaited<ReturnType<typeof openLibrary>>|null>(null)
+  const guard=useRef<Values|null>(null)
+  const history=useRef<Params[]>([])
+  const screen=useRef<HTMLElement>(null)
+  const real=state.status==='ready'&&!state.demo
+  const linked=!state.demo&&['ready','reading','reconnecting'].includes(state.status)
+  const sending=Object.keys(writing).length>0
+  const ready=state.status==='ready'&&!state.busy
+  const active=state.status==='reading'||state.status==='reconnecting'?stable.current:state.values
+  const output=active.output===2?2:4
+  const v={...active,...draft,...writing}
+  const changes=entries(draft).filter(([k,n])=>differs(k,active[k],n))
+  const count=changes.length
+  const kind=page==='sbx'?'sbx':'eq'
+  const onProfile=page==='eq'||page==='sbx'
+  const items=useMemo(()=>[...builtins,...listPresets(lib)], [lib])
+  const profiles=items.filter(p=>p.kind===kind)
+  const selected=useMemo(()=>selectedId(lib,kind,output),[lib,kind,output])
+  const matches=profiles.filter(p=>match(presetScope(p,output),v))
+  const current=matches.find(p=>p.id===last)??matches.find(p=>p.id===selected)??matches[0]
+  const armed=entries(draft).some(([k])=>modes.includes(k))
+  const disconnect=()=>{if(count||writer.busy)fail('Дождитесь записи или отмените правки.');else{pause(true);void device.disconnect()}}
+  function clear(keepSelection=false){setDraft({});history.current=[];lastGesture.current=-1;guard.current=null;if(!keepSelection){setLast('');source.current={}}}
+  function configure(key:keyof Preferences,value:boolean){
+    if(writer.busy||state.busy)return
+    if(key==='live'&&count){fail('Примените или отмените текущие правки перед сменой режима записи.');return}
+    const next={...settings.current,[key]:value}
+    settings.current=next;setOptions(next)
+    if(key==='reconnectDirect')device.setAutoReconnect(value)
+    if(key==='autoConnect'&&value)pause(false)
+    if(!savePreferences(next))notify('Настройки сохранятся только до закрытия вкладки')
+    else if(key==='live')notify(value?'Изменения применяются сразу':'Применяйте изменения кнопкой «Применить»')
+  }
+  function navigate(to:Page){show(to);menu(false);dialog(null);screen.current?.scrollTo({top:0});window.scrollTo({top:0})}
+  useEffect(()=>{
+    const unsub=device.subscribe(next=>{
+      const prev=session.current
+      session.current=next
+      if(!next.demo&&next.status==='error'&&prev.status!=='error')record(next.error||'Нет связи с G6')
+      if(!next.demo&&next.status==='ready'&&prev.status==='reading')record('Прочитано полей · '+Object.keys(next.values).length)
+      if(next.status==='reconnecting'&&prev.status!=='reconnecting')record('Проверка Direct')
+      if(next.status==='ready'&&!next.busy)stable.current=next.values
+      if(next.status==='error'||next.status==='disconnected'||next.status==='connecting'){
+        stable.current={};writer.cancel();markConfirmed(false)
+        clear();rollback(null);dialog(null)
+      }else if(!next.busy && !prev.busy && next.status==='ready' && prev.status==='ready' &&
+        modes.some(k=>prev.values[k]!==next.values[k])){
+        if(guard.current)fail('Режим или выход G6 изменился. Несохранённые команды отменены.')
+        writer.cancel();clear();dialog(null);rollback(null);markConfirmed(false)
+      }
+      receive(next)
+    })
+    device.setAutoReconnect(settings.current.reconnectDirect)
+    let away=false
+    let timer:ReturnType<typeof setTimeout>
+    async function probe(start=false){
+      const s=session.current
+      if(away||probing.current||s.busy||(s.status==='ready'&&!s.demo)||guard.current||writer.busy)return
+      probing.current=true
+      try{
+        if(settings.current.autoConnect&&!suspended.current&&await device.connectGranted()){
+          fail('')
+          return
+        }
+        if(start&&!away&&session.current===s)await device.connect(true)
+      }catch(e){
+        if(!away)fail(errorText(e))
+      }finally{probing.current=false}
+    }
+    const attached=(event:HIDConnectionEvent)=>{
+      if(event.device.vendorId!==0x041e||event.device.productId!==0x3256||!event.device.collections.some(c=>c.usagePage===0xff00))return
+      record('HID · G6 появилась в системе')
+      const s=session.current
+      if(s.busy||s.status==='reconnecting'||(!s.demo&&s.status==='ready'))return
+      clearTimeout(timer)
+      timer=setTimeout(()=>void probe(),420)
+    }
+    const detached=(event:HIDConnectionEvent)=>{
+      if(event.device.vendorId===0x041e&&event.device.productId===0x3256&&
+         event.device.collections.some(c=>c.usagePage===0xff00)&&!session.current.demo&&!suspended.current){
+        record('HID · G6 исчезла из системы');markInterrupted(true)
+      }
+    }
+    const audioChange=()=>{if(!session.current.demo)record('Браузер сообщил об изменении списка медиоустройств')}
+    const resume=(e:PageTransitionEvent)=>{if(e.persisted){away=false;void probe(true)}}
+    navigator.mediaDevices?.addEventListener('devicechange',audioChange)
+    navigator.hid?.addEventListener('connect',attached)
+    navigator.hid?.addEventListener('disconnect',detached)
+    void probe(true)
+    void openLibrary().then(async db=>{
+      const initial=await restore(db.library)
+      storage.current=db;library(initial);loaded(true)
+    }).catch(e=>fail('Библиотека недоступна. '+errorText(e)))
+    const hide=()=>{away=true;clearTimeout(timer);writer.cancel();void device.disconnect()}
+    window.addEventListener('pagehide',hide)
+    window.addEventListener('pageshow',resume)
+    return ()=>{unsub();clearTimeout(timer);writer.cancel();void device.disconnect();navigator.hid?.removeEventListener('connect',attached);navigator.hid?.removeEventListener('disconnect',detached);navigator.mediaDevices?.removeEventListener('devicechange',audioChange);window.removeEventListener('pagehide',hide);window.removeEventListener('pageshow',resume)}
+  },[device,writer])
+  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>notify(''),3500);return ()=>clearTimeout(timer)},[notice])
+  useEffect(()=>{const fn=(e:KeyboardEvent)=>{if(e.key==='Escape')menu(false)};window.addEventListener('keydown',fn);return ()=>window.removeEventListener('keydown',fn)},[])
+  async function update(next:Library){
+    if(!storage.current)throw Error('Библиотека не загружена. Сохранение остановлено, чтобы не потерять данные.')
+    await storage.current.save(next);library(next)
+  }
+  async function connect(demo:boolean){
+    if(writer.busy)return
+    if(count){fail('Сначала примените или отмените текущие правки.');return}
+    fail('');clear();rollback(null)
+    try{await device.connect(demo);pause(demo)}
+    catch(e){
+      if(!demo)await device.connect(true).catch(()=>{})
+      fail(errorText(e)+(demo?'':' · Остались в деморежиме.'))
+    }
+  }
+  async function refresh(){
+    if(writer.busy)return
+    if(count){fail('Перед чтением примените или отмените текущие правки.');return}
+    fail('')
+    try{await device.refresh();clear();notify('Состояние обновлено')}catch(e){fail(errorText(e))}
+  }
+  function allowed(k:K){
+    if(!state.writable.includes(k))return false
+    if(options.live)return (ready||writer.busy&&state.status==='ready')&&writer.accepts(k)
+    return ready&&(!armed||k in draft)
+  }
+  function patch(p:Params,replace=false){
+    if(!ready&&!(options.live&&writer.busy))return
+    const changed=entries(p).filter(([k,n])=>differs(k,v[k],n))
+    if(changed.some(([k])=>!state.writable.includes(k))){fail('В текущем режиме часть профиля недоступна. Проверьте Direct, Scout и активный выход.');return}
+    if(options.live){
+      if(!changed.length)return true
+      const full=voiceKeys.some(k=>k in p)||'sbx' in p&&p.sbx!==active.sbx
+      const values=full?p:Object.fromEntries(changed)
+      if(!writer.edit(values,gesture.current)){
+        fail('Параметр временно недоступен. Дождитесь завершения записи и проверьте режим G6.')
+        return
+      }
+      if(!state.demo&&changed.some(([k])=>modes.includes(k)||k==='sbx'||k==='eq'))record('Запрос · '+operation(values))
+      fail('');markConfirmed(false)
+      return true
+    }
+    if(changed.some(([k])=>modes.includes(k))&&count&&!armed){mode(p);dialog('abandon');return}
+    if(armed&&changed.some(([k])=>!(k in draft))){fail('Сначала примените или отмените переключение режима.');return}
+    const next={...(replace?{}:draft),...p}
+    const nextDraft=Object.fromEntries(entries(next).filter(([k,n])=>differs(k,active[k],n))) as Params
+    if(nextDraft.sbx!=null)for(const k of ['surround','crystalizer','bass','smartVolume','dialog','eq'] as const)if(next[k]!=null)nextDraft[k]=next[k]
+    if(voiceKeys.some(k=>k in nextDraft)) for(const k of voiceKeys)if(next[k]!=null)nextDraft[k]=next[k]
+    if(!Object.keys(nextDraft).length){clear();fail('');return true}
+    if(!guard.current)guard.current=active
+    if(!changed.length&&!replace)return
+    if(lastGesture.current!==gesture.current){history.current.push(draft);lastGesture.current=gesture.current}
+    if(history.current.length>100)history.current.shift()
+    setDraft(nextDraft);fail('')
+    return true
+  }
+  function micPreset(p:Params){
+    const micBands=entries(p).filter(([k])=>k.startsWith('micBand'))
+    if(micBands.length>0&&micBands.length<8)notify('В пресете распознаны не все полосы микрофона. Остальные значения сохранены.')
+    patch(p)
+  }
+  const change=(k:K,n:number)=>patch({[k]:n})
+  function choose(p:Preset){
+    const params={...presetScope(p,output)}
+    const to:Page=p.kind==='lighting'?'light':p.kind==='other'?'mic':p.kind
+    if(to==='mic')tab(1)
+    navigate(to)
+    if(!ready){fail('Сначала подключите G6 или включите деморежим.');return}
+    if(armed){fail('Сначала примените или отмените переключение режима.');return}
+    if(!Object.keys(params).length){fail('В этой записи нет настроек для выбранного выхода.');return}
+    // A preset never changes the physical output, Direct or Scout behind the user's back.
+    const ignored=entries(params).filter(([k])=>modes.includes(k)&&params[k]!==active[k]).map(([k])=>label[k])
+    for(const key of modes)delete params[key]
+    const allowedKeys=Object.keys(pick(params,p.kind))
+    if(p.kind==='eq'||p.kind==='sbx')for(const [key] of entries(params))if(!allowedKeys.includes(key))delete params[key]
+    if(p.kind==='other')for(const [key] of entries(params))if(!/^micBand[1-8]$|^voiceParam[1-8]$/.test(key))delete params[key]
+    if(p.kind==='lighting')for(const [key] of entries(params))if(!['color','ring','lighting'].includes(key))delete params[key]
+    if(!Object.keys(params).length){fail('Доступно только хранение этой записи.');return}
+    const staged={...draft}
+    for(const [k] of entries(params)) delete staged[k]
+    if(p.kind==='other'){micPreset(params);return}
+    if(!patch({...staged,...params},true))return
+    setLast(p.id)
+    if(p.kind==='eq'||p.kind==='sbx')source.current[p.kind]=p
+    if(ignored.length)notify('Отдельно переключите '+ignored.join(', '))
+  }
+  function cycle(delta:number){
+    const idx=profiles.findIndex(p=>p.id===current?.id)
+    choose(profiles[(idx+delta+profiles.length)%profiles.length])
+  }
+  async function save(){
+    const params=pick(v,kind)
+    const previous=source.current[kind]??current??profiles.find(p=>p.id===selected&&match(presetScope(p,output),active))
+    const p:Preset={name:saveName.trim(),kind,id:crypto.randomUUID(),source:'user',
+      headphones:output===4?params:previous?.headphones??params,speakers:output===2?params:previous?.speakers??params}
+    setSaving(true)
+    try{await update(await addPreset(lib,p));setLast(p.id);dialog(null);notify('Пресет сохранён в этом браузере')}
+    catch(e){fail(errorText(e));dialog(null)}
+    finally{setSaving(false)}
+  }
+  async function apply(){
+    if(!ready||!count)return
+    dialog(null);fail('')
+    const base=guard.current
+    if(!base||entries(draft).some(([k])=>base[k]!==active[k])||modes.some(k=>base[k]!==active[k])){
+      fail('Карта изменилась во время редактирования. Отмените правки и обновите данные.');return
+    }
+    const original:Params={}
+    for(const [k] of entries(draft))if(active[k]!=null)original[k]=active[k]
+    rollback(null)
+    try{
+      if(!state.demo)record('Запрос · '+operation(draft))
+      await device.apply(draft)
+      const now=session.current.values
+      const missed=entries(draft).filter(([k,n])=>differs(k,now[k],n))
+      if(missed.length)throw Error('Повторное чтение отличается: '+missed.map(([k])=>label[k]).join(', '))
+      rollback(restoreValues(original,base,now))
+      clear(true);notify(state.demo?'Изменения применены в деморежиме':'Карта подтвердила изменения')
+    }catch(e){
+      const now=session.current
+      const changed=changes.filter(([k,n])=>!differs(k,now.values[k],n)).map(([k])=>label[k])
+      const message=changed.length?' Совпали при чтении — '+changed.join(', ')+'.':''
+      rollback(null);clear()
+      fail(errorText(e)+message+' Обновите состояние перед повтором.')
+    }
+  }
+  function askApply(){
+    if(state.demo)void apply()
+    else dialog('diff')
+  }
+  const common={values:v,allowed,set:change}
+  const warning=state.status==='reconnecting'?'G6 переключает режим. Проверяем соединение и считываем параметры.':
+    active.direct===1&&['eq','sbx','scout','mic'].includes(page)?'В Direct Mode обработка отключена. Для редактирования выключите Direct'+(options.live?'.':' и примените изменение.'):
+    active.scout===1&&onProfile?'Scout Mode временно отключает SBX и эквалайзер.':null
+  const visibleError=error||state.error
+  const chosenList=profiles.filter(p=>p.name.toLowerCase().includes(needle.toLowerCase()))
+  return <div className="shell" onPointerDownCapture={()=>gesture.current++} onKeyDownCapture={e=>{if(!e.repeat)gesture.current++}}>
+    <aside className={drawer?'sidebar open':'sidebar'}>
+      <Logo/>
+      <div className="device-art">
+        <img src={import.meta.env.BASE_URL+'g6.svg'} alt="Внешняя звуковая карта Sound BlasterX G6"/>
+        <b>Sound BlasterX G6</b>
+        <button className={'status '+(real?'live':linked?'syncing':'')} onClick={()=>navigate('device')}><i/>{state.demo?'Деморежим':state.status==='reconnecting'&&!interrupted?'Проверка Direct':statusText[state.status]}</button>
+      </div>
+      <nav>
+        {nav.map(([id,icon],i)=><div key={id}>
+          {(i===0||i===6)&&<span className="nav-label">{i?'Управление':'Звук'}</span>}
+          <button onClick={()=>navigate(id)} aria-current={page===id?'page':undefined}>
+            {icon}{names[id]}{id==='library'&&<small>{items.length}</small>}
+          </button>
+        </div>)}
+      </nav>
+      <div className="side-foot">
+        <a href="https://github.com/Turbalo/sbx-web" target="_blank" rel="noopener noreferrer" aria-label="SBX Web на GitHub">GitHub ↗</a>
+        <span className="mono">v0.2.0</span>
+      </div>
+    </aside>
+    {drawer&&<button className="scrim" aria-label="Закрыть меню" onClick={()=>menu(false)}/>}
+    <main ref={screen}>
+      <header className="topbar">
+        <IconButton className="hamburger" title="Меню" onClick={()=>menu(true)}><Menu/></IconButton>
+        <OutSelect value={v.output} disabled={!allowed('output')} onChange={n=>change('output',n)}/>
+        <div className="direct">Direct<span> Mode</span><Switch name="Direct Mode" disabled={!allowed('direct')} value={v.direct} onChange={n=>change('direct',n)}/></div>
+        <div className="connection">
+          <IconButton disabled={!ready||!!count||sending} title="Прочитать настройки" onClick={refresh}><RefreshCw className={state.busy?'spin':''}/></IconButton>
+          {linked?<button className="btn connected" disabled={state.busy||sending} onClick={disconnect}><Unplug/>{real?'Отключить':'Связь с G6'}</button>:
+            <button className="btn primary" disabled={state.busy||sending} onClick={()=>connect(false)}><Plug/>Подключить<span> G6</span></button>}
+        </div>
+      </header>
+      <div className="content">
+        <div className="title-row">
+          <div className="page-title"><h1>{names[page]}</h1>{onProfile&&<Switch name={names[page]} value={v[kind]} disabled={!allowed(kind)} onChange={n=>change(kind,n)}/>}</div>
+          {onProfile&&<div className="tools">
+            {page==='eq'&&<button className="text-btn" title="Сбросить эквалайзер" disabled={!allowed('preamp')} onClick={()=>patch(flat)}><RotateCcw/><span>Сбросить</span></button>}
+            <button className="btn" aria-label="Сохранить пресет" onClick={()=>{name('');dialog('save')}} disabled={!ready||!libraryReady}><Save/>Сохранить<span> пресет</span></button>
+          </div>}
+        </div>
+        {visibleError&&<div className="banner error" role="alert"><CircleAlert/><span>{visibleError}</span>
+          {state.status==='error'&&<button className="link-btn" onClick={()=>connect(true)}>Демо</button>}
+          {error&&<IconButton title="Скрыть" onClick={()=>fail('')}><X/></IconButton>}</div>}
+        {interrupted&&<div className="banner"><Info/><span>Связь с G6 прерывалась. Проверьте устройство вывода в системе, звук мог перейти на HDMI.</span><IconButton title="Понятно" onClick={()=>markInterrupted(false)}><X/></IconButton></div>}
+        {warning&&<div className="banner"><Info/><span>{warning}</span>{active.scout===1&&active.direct===0&&<button className="link-btn" onClick={()=>navigate('scout')}>Scout Mode</button>}</div>}
+        {!state.demo&&!real&&state.status==='disconnected'&&<div className="banner"><Cable/>Подключите карту или включите демонстрацию.<button className="link-btn" onClick={()=>connect(true)}>Деморежим</button></div>}
+        {onProfile&&<div className={'preset-bar '+(page==='eq'?'eq-bar':'')}>
+          <button className="picker" disabled={!ready||sending} aria-label="Выбрать пресет" onClick={()=>{search('');dialog('pick')}}>
+            <Waves/><span>{current?.name??(count?'Свои настройки':'Настройки G6')}</span><ChevronDown/>
+          </button>
+          <div className="prev-next"><IconButton title="Предыдущий пресет" disabled={!ready||!!warning} onClick={()=>cycle(-1)}><ChevronLeft/></IconButton>
+          <IconButton title="Следующий пресет" disabled={!ready||!!warning} onClick={()=>cycle(1)}><ChevronRight/></IconButton></div>
+          {page==='eq'&&<div className="chart-label mono">±12 дБ</div>}
+        </div>}
+        {page==='eq'?<Equalizer {...common} muted={!v.eq||!!warning}/>:
+          page==='library'?<LibraryView live={options.live} lib={lib} update={update} notify={notify} choose={choose} items={items} output={output}/>:
+          <Panels {...common} events={events} state={state} page={page} options={options} configure={configure} locked={sending||state.busy||!!count} micTab={micTab} tab={tab} presets={items} patch={micPreset} connect={connect} disconnect={disconnect} refresh={refresh}/>}
+        {!warning&&page==='eq'&&v.eq===0&&<div className="sync-note"><Info/>Эквалайзер выключен. Чтобы услышать изменения, включите его рядом с заголовком.</div>}
+        {(page!=='library'||count>0)&&<footer className={'apply'+(count?' pending':'')+(options.live?' automatic':'')}>
+          <div className="apply-info">
+            {state.demo&&<span className="demo-pill">Демо</span>}
+            {count?<button className="details" onClick={()=>dialog('changes')}><span className="dot"/>Изменений: {count}<ChevronRight/></button>:
+              state.busy||sending?<><LoaderCircle className="spin"/>{state.status==='reconnecting'?'Проверка Direct…':sending?'Применение…':'Чтение…'}</>:state.demo?'Без записи на карту':real?<><Check/>{confirmed?'Подтверждено G6':'Данные с G6'}</>:<><HardDrive/>Нет подключения</>}
+            {!!restorePoint&&!count&&ready&&!sending&&<button className="link-btn" onClick={()=>patch(restorePoint)}>Вернуть прежние</button>}
+          </div>
+          <div className="apply-actions">{count>0?<><IconButton title="Отменить последнюю правку" disabled={!ready} onClick={()=>{const back=history.current.pop();if(back&&Object.keys(back).length)setDraft(back);else clear()}}><Undo2/></IconButton><button className="text-btn" disabled={!ready} onClick={()=>clear()}>Отменить</button></>:
+            <label className="live-select" title="В режиме «Сразу» ползунки и пресеты применяются при выборе">
+              {options.live?<Zap/>:<Hand/>}Запись
+              <Switch name="Применять сразу" disabled={state.busy||sending} value={Number(options.live)} onChange={n=>configure('live',!!n)}/>{options.live?'Сразу':'Вручную'}
+            </label>}
+          {!options.live&&<button className="btn primary" disabled={!count||!ready} onClick={askApply}><Check/>Применить</button>}</div>
+        </footer>}
+      </div>
+    </main>
+    {notice&&<div className="toast" role="status"><Check/>{notice}</div>}
+    {modal==='pick'&&<Dialog title={page==='eq'?'Пресеты эквалайзера':'Профили SBX'} close={()=>dialog(null)}>
+      <label className="search"><Search/><input value={needle} autoFocus placeholder="Название пресета" onChange={e=>search(e.target.value)}/></label>
+      <div className="pick-list">{chosenList.map(p=><button key={p.id} disabled={!!warning} onClick={()=>choose(p)} aria-pressed={current?.id===p.id}>
+        <span>{p.name}</span>{selected===p.id&&<b>Command</b>}<small>{origin(p)}</small>{p.id===current?.id&&<Check/>}</button>)}
+        {!chosenList.length&&<p>Пресет не найден</p>}</div>
+      {warning&&<p>{warning}</p>}
+      <button className="link-btn" onClick={()=>navigate('library')}>Управление пресетами <ArrowRight/></button>
+    </Dialog>}
+    {modal==='save'&&<Dialog title="Сохранить пресет" close={()=>dialog(null)}><form onSubmit={e=>{e.preventDefault();if(saveName.trim())void save()}}>
+      <label className="form-field">Название<input autoFocus placeholder="Мой пресет" maxLength={90} value={saveName} onChange={e=>name(e.target.value)}/></label>
+      <p>Добавится новая копия в библиотеку этого браузера. Настройки карты не изменятся.</p>
+      <button className="btn primary" disabled={!saveName.trim()||saving}><Save/>Сохранить</button></form></Dialog>}
+    {modal==='abandon'&&<Dialog title="Переключить режим отдельно?" close={()=>dialog(null)}>
+      <p>Для смены режима или выхода нужно отменить остальные правки. Чтобы сохранить их, закройте это окно и примените изменения.</p>
+      <button className="btn" onClick={()=>{clear();setDraft(pendingMode);guard.current=active;dialog(null)}}>Отменить правки и продолжить</button></Dialog>}
+    {(modal==='diff'||modal==='changes')&&<Dialog title={modal==='diff'?'Применить к Sound BlasterX G6?':'Изменения'} close={()=>dialog(null)}>
+      <div className="pick-list">{changes.map(([k,n])=><div key={k} className="diff"><span>{label[k]}</span><span>{valueName(k,active[k])}</span><ArrowRight/><strong>{valueName(k,n)}</strong></div>)}</div>
+      {modal==='diff'&&<><p>Перед записью уменьшите громкость и приостановите воспроизведение. Смена Direct может ненадолго отключить устройство.</p>
+        <button className="btn primary" disabled={!ready||!count} onClick={apply}><Check/>Записать на G6</button></>}
+    </Dialog>}
+  </div>
+}
+const root=createRoot(document.getElementById('root')!)
+loadCodec().then(codec=>root.render(<App device={createDevice(codec)}/>)).catch(e=>root.render(
+  <div className="empty" role="alert"><h2>Не удалось загрузить модуль G6</h2><p>{errorText(e)}</p>Откройте приложение по HTTPS или через локальный сервер.</div>))

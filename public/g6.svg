@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="140 80 1810 900" role="img" aria-labelledby="title">
+  <title id="title">Sound BlasterX G6 — USB DAC and headphone amplifier</title>
+  <defs>
+    <linearGradient id="deck" x1="0" y1="0" x2=".78" y2=".85">
+      <stop stop-color="#4c505a"/><stop offset=".38" stop-color="#777980"/><stop offset=".65" stop-color="#565961"/><stop offset=".88" stop-color="#757680"/><stop offset="1" stop-color="#a3a4a9"/>
+    </linearGradient>
+    <linearGradient id="panel" x1=".25" y1="0" x2=".86" y2="1">
+      <stop stop-color="#63666c"/><stop offset=".45" stop-color="#494b52"/><stop offset="1" stop-color="#343742"/>
+    </linearGradient>
+    <linearGradient id="side" x1=".45" y1=".36" x2=".57" y2=".65">
+      <stop stop-color="#6a6b71"/><stop offset=".18" stop-color="#46474d"/><stop offset=".62" stop-color="#282a31"/><stop offset=".9" stop-color="#22232a"/><stop offset="1" stop-color="#101216"/>
+    </linearGradient>
+    <linearGradient id="foot" x1=".28" y1=".52" x2=".35" y2=".72">
+      <stop stop-color="#181a21"/><stop offset=".45" stop-color="#42444c"/><stop offset="1" stop-color="#191a20"/>
+    </linearGradient>
+    <linearGradient id="front" x1=".18" y1="0" x2=".01" y2="1">
+      <stop stop-color="#3e3f48"/><stop offset=".47" stop-color="#292a31"/><stop offset="1" stop-color="#16171e"/>
+    </linearGradient>
+    <linearGradient id="brass" x1=".18" y1="0" x2=".82" y2="1">
+      <stop stop-color="#a2823d"/><stop offset=".28" stop-color="#ffeca0"/><stop offset=".46" stop-color="#b39a5c"/><stop offset=".82" stop-color="#fff2a5"/><stop offset="1" stop-color="#9f7d35"/>
+    </linearGradient>
+    <linearGradient id="halo" x1="0" y1=".85" x2="1" y2=".55">
+      <stop stop-color="#0b1745"/><stop offset=".24" stop-color="#2c55f2"/><stop offset=".39" stop-color="#131939"/>
+      <stop offset=".73" stop-color="#1730a2"/><stop offset=".92" stop-color="#687aff"/><stop offset="1" stop-color="#f5ffff"/>
+    </linearGradient>
+    <linearGradient id="grip" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#4f5260"/><stop offset=".12" stop-color="#333541"/><stop offset=".32" stop-color="#161927"/><stop offset=".66" stop-color="#0c1022"/><stop offset="1" stop-color="#282c5b"/>
+    </linearGradient>
+    <linearGradient id="wheel" x1=".8" y1="0" x2=".27" y2="1">
+      <stop stop-color="#6d707d"/><stop offset=".18" stop-color="#41434d"/><stop offset=".56" stop-color="#2e303e"/><stop offset="1" stop-color="#171928"/>
+    </linearGradient>
+    <linearGradient id="badge" x1="0" y1="0" x2=".1" y2="1">
+      <stop stop-color="#8e0019"/><stop offset=".47" stop-color="#ff193d"/><stop offset=".72" stop-color="#ff3e6d"/><stop offset="1" stop-color="#ff829e"/>
+    </linearGradient>
+    <pattern id="knurl" width="8" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(22)">
+      <path d="M0 0H8M0 0V9" stroke="#afb2c3" stroke-width="1.8" opacity=".46"/>
+    </pattern>
+    <pattern id="grain" width="13" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-17)">
+      <path d="M0 1H13" stroke="#fff" opacity=".055"/>
+    </pattern>
+    <filter id="blur" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="17"/></filter>
+    <filter id="bloom" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+    <path id="top" d="M254 414 1170 142Q1185 137 1208 140L1822 225Q1834 227 1838 234L980 555 755 509 804 470 475 430 433 447Z"/>
+    <path id="edge" d="M261 414 439 444Q476 432 552 424Q652 416 792 463Q826 475 772 495L762 506 966 548"/>
+    <path id="light" d="M465 444Q368 525 442 769L535 745 753 770Q833 784 813 654L775 506 809 475Q659 409 465 444Z"/>
+    <path id="tread" d="M548 473Q623 429 691 466C773 511 821 662 769 745Q747 789 672 809Z"/>
+    <path id="cross" d="M954 324Q1006 322 1037 320L1026 294Q1046 306 1067 313L1052 312 1053 322Q1118 321 1176 315L1057 328Q1064 337 1088 346L1040 331 1037 326Z"/>
+    <g id="port">
+      <ellipse rx="43" ry="56" fill="#101117" stroke="#4b4b4b" stroke-width="3"/>
+      <ellipse rx="36" ry="47" fill="url(#brass)"/>
+      <ellipse rx="23" ry="30" fill="#08090c" stroke="#725c34" stroke-width="3"/>
+      <path d="M-16 15Q-2 38 16 18" fill="none" stroke="#545158" stroke-width="4"/>
+    </g>
+    <g id="switch">
+      <ellipse rx="31" ry="49" fill="#101116" stroke="#63656d" stroke-width="2.5"/>
+      <ellipse cx="-2" cy="2" rx="25" ry="42" fill="url(#wheel)" stroke="#0a0b0f" stroke-width="4"/>
+      <path d="M-21 9Q-24-35-3-36" stroke="#747785" fill="none" stroke-width="3"/>
+    </g>
+    <g id="dot"><ellipse rx="19" ry="6" fill="#272830"/><ellipse cx="6" rx="8" ry="4" fill="#a7a9b1"/></g>
+  </defs>
+  <path d="M206 699 1087 386 1857 506 960 936Z" opacity=".72" filter="url(#blur)"/>
+  <path d="M264 736 473 795 974 907 1824 511 1891 408 1891 357 1834 231 1188 143 254 412 204 536 207 589Z" fill="#16171e" stroke="#090a10" stroke-width="7"/>
+  <!-- Lower casting and the inset switch bank on the right flank. -->
+  <path d="M969 900 1060 771 1889 386 1890 411 1825 513 1414 699Q1404 746 1376 763L1132 866Q1102 877 1065 801Z" fill="url(#foot)" stroke="#13151d" stroke-width="5"/>
+  <path d="M1082 758 1414 610 1397 717Q1393 746 1365 759L1138 856Q1106 872 1099 827Z" fill="#393a42" stroke="#24262e" stroke-width="5"/>
+  <path d="M1130 853 1368 753Q1390 744 1395 714L1408 622" fill="none" stroke="#777981" stroke-width="3"/>
+  <use href="#switch" transform="translate(1154 781) skewY(-22)"/>
+  <use href="#switch" transform="translate(1247 737) skewY(-22)"/>
+  <g transform="translate(1343 696) skewY(-22)">
+    <rect x="-37" y="-42" width="67" height="84" rx="28" fill="#0c0c11"/>
+    <path d="M0 33Q31 33 22-27" stroke="#822131" stroke-width="9" fill="none"/>
+    <ellipse cx="-11" rx="24" ry="40" fill="url(#wheel)" stroke="#101116" stroke-width="4"/>
+  </g>
+  <path d="M965 552 1834 232 1891 357 1891 406 1046 774Z" fill="#212229"/>
+  <path d="M970 552 1834 232 1891 358 1052 712Z" fill="url(#side)"/>
+  <path d="M1052 712 1891 358" stroke="#81818a" stroke-width="5" opacity=".68"/>
+  <path d="M1053 719 1891 364" stroke="#0d0e12" stroke-width="5"/>
+  <g font-family="Arial,sans-serif" font-weight="bold" fill="#c8b681" transform="translate(1123 703) skewY(-23)">
+    <text font-size="15" x="9">SCOUT</text><text font-size="14" x="12" y="14">MODE</text>
+    <text font-size="31" x="102" y="12">SBX</text>
+    <text font-size="19" x="182" y="10">L ‹ GAIN › H</text>
+  </g>
+  <g transform="matrix(.88 -.38 .38 .87 1576 341)" fill="#0c0e14" opacity=".85" font-family="Arial,sans-serif" text-anchor="middle">
+    <path d="M0 0H57V62H0ZM7 7V55A24 24 0 0 0 7 7M50 7A24 24 0 0 0 50 55V7" fill-rule="evenodd"/>
+    <text x="28" y="84" font-size="20" font-weight="bold">DOLBY</text><text x="28" y="105" font-size="19" letter-spacing="1">AUDIO</text>
+  </g>
+  <g transform="translate(1657 484) skewY(-23)">
+    <ellipse cx="-22" rx="5" ry="8" fill="#05060a"/><ellipse rx="5" ry="8" fill="#606272"/>
+    <ellipse cx="22" rx="8" ry="10" fill="#989bff" filter="url(#bloom)"/><ellipse cx="22" rx="4.5" ry="8" fill="#ecf2ff"/>
+    <path d="M36 6V-3A7 9 0 0 1 50-3V6M-44-3V0Q-44 8-38 8T-32 0V-3M-38-9V1" fill="none" stroke="#bdad77" stroke-width="3"/>
+  </g>
+  <!-- Brushed metal lid, centre inlay and recessed emblem. -->
+  <use href="#top" fill="url(#deck)"/><use href="#top" fill="url(#grain)"/>
+  <path d="M552 424 1392 166 1597 194 792 463Z" fill="url(#panel)"/>
+  <path d="M551 424 1392 166M792 463 1597 194" fill="none" stroke="#25272f" stroke-width="4"/>
+  <path d="M559 426 1400 167M799 464 1606 195" fill="none" stroke="#a0a1a9" stroke-width="2" opacity=".55"/>
+  <path d="M256 413 1170 142Q1185 137 1208 140L1822 225Q1834 227 1838 234M977 551 1832 232" stroke="#b2b4bc" stroke-width="4" fill="none"/>
+  <use href="#dot" transform="translate(449 371) rotate(-13)"/><use href="#dot" transform="translate(1061 477) rotate(-14)"/><use href="#dot" transform="translate(1494 323) rotate(-14)"/>
+  <g transform="matrix(-.94 .3 -1.16 -.23 1318 249)" fill="#c5b58b" font-family="Arial,sans-serif" font-weight="bold" text-anchor="start">
+    <text x="0" y="0" font-size="40" letter-spacing="2">BLASTER</text><text x="1" y="24" font-size="22" letter-spacing="2">SOUND</text>
+  </g>
+  <use href="#cross" fill="#ff163b" filter="url(#bloom)"/><use href="#cross" fill="url(#badge)" stroke="#591022" stroke-width="2"/>
+  <path d="M1028 298 1042 330 1079 343" fill="none" stroke="#ff5065" stroke-width="4"/>
+  <!-- Front jacks, LED recess, and projecting knurled volume dial. -->
+  <use href="#light" fill="url(#halo)"/><use href="#light" fill="url(#halo)" filter="url(#bloom)" opacity=".68"/>
+  <path d="M748 490Q826 619 790 743" stroke="#8093ff" filter="url(#bloom)" fill="none" stroke-width="36"/>
+  <path d="M749 490Q826 619 786 751" stroke="#edf5ff" fill="none" stroke-width="15"/>
+  <path d="M254 414 438 444C374 509 382 690 442 782L278 739Q263 735 257 716L211 598Q204 585 204 543Q203 531 212 516Z" fill="url(#front)" stroke="#15161b" stroke-width="5"/>
+  <path d="M762 505 964 547Q979 550 987 568L1047 696Q1055 714 1049 769L980 889Q974 904 960 902L770 856C845 730 817 586 762 505Z" fill="url(#front)" stroke="#17191f" stroke-width="5"/>
+  <use href="#edge" fill="none" stroke="#191a23" stroke-width="13"/><use href="#edge" fill="none" stroke="#9698a2" stroke-width="4"/>
+  <path d="M213 527 256 418M975 553 1049 709 1047 765 970 898" fill="none" stroke="#71727c" stroke-width="4"/>
+  <use href="#port" transform="translate(330 582) rotate(-15) scale(.93 .97)"/>
+  <use href="#port" transform="translate(880 702) rotate(-14)"/>
+  <g fill="none" stroke="#c3af73" stroke-width="5" stroke-linecap="round">
+    <path d="M314 504V492A11 14 0 0 1 336 492V509M318 502V509M332 505V512" transform="rotate(-8 325 498)"/>
+    <path d="M873 604V620M865 616V620Q865 630 874 630T883 620V616M874 631V637M868 637H880" transform="rotate(-9 874 618)"/>
+  </g>
+  <path d="M462 762 669 824 800 771" stroke="#395fff" stroke-width="17" fill="none" opacity=".65" filter="url(#blur)"/>
+  <use href="#tread" fill="url(#grip)"/><use href="#tread" fill="url(#knurl)"/>
+  <g transform="translate(594 641) rotate(-17)">
+    <ellipse rx="137" ry="181" fill="url(#wheel)" stroke="#1c1d29" stroke-width="6"/>
+    <ellipse rx="133" ry="177" fill="none" stroke="#9194a1" stroke-width="2" opacity=".55"/>
+    <path d="M0 0-96-118Q-51-192 24-174ZM0 0 96 118Q51 192-24 174Z" fill="#babdda" opacity=".06"/>
+    <ellipse rx="5" ry="6" fill="#636675"/>
+  </g>
+</svg>
