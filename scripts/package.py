@@ -11,7 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-REQUIRED = {"index.html", "g6.svg", "g6.wasm", "mark.svg"}
+REQUIRED = {"index.html", "g6.svg", "g6.wasm", "mark.svg", "_headers"}
 ASSET = re.compile(r"assets/[\w.-]+-[\w-]{8}\.(?:css|js|woff2)")
 NOTICE = re.compile(r"(?:licen[sc]es?/)?(?:[\w.-]*licen[sc]e|[\w.-]*notice|copying|attribution|third[-_]party)[\w.-]*", re.I)
 

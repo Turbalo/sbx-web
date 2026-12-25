@@ -51,6 +51,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", self.server.csp)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
@@ -97,12 +98,18 @@ def main():
     parser.add_argument("--no-browser", action="store_true", help="Не открывать окно Chrome")
     args = parser.parse_args()
     files = resources()
+    # Serve the same policy as Pages. The configuration file is not a web resource.
+    csp = next((line.split(":", 1)[1].strip() for line in (WEB / "_headers").read_text("utf-8").splitlines()
+                if line.strip().startswith("Content-Security-Policy:")), None)
+    if not csp:
+        raise SystemExit("Missing Content-Security-Policy in web/_headers")
     try:
         server = ThreadingHTTPServer((HOST, PORT), Handler)
     except OSError as error:
         raise SystemExit(f"Не удалось открыть {URL} Проверьте, свободен ли порт {PORT}. {error}") from None
     with server:
         server.resources = files
+        server.csp = csp
         print(f"SBX Web   {URL}   Остановка — Ctrl+C", flush=True)
         try:
             if not args.no_browser:

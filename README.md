@@ -35,6 +35,8 @@ The site includes 34 playback EQ curves, 22 SBX profiles and 11 microphone EQ cu
 
 Run `npm test`, then `npm run build` and `npm run test:browser` with desktop Chrome installed. The browser suite uses a simulated HID device. For local development use `npm run dev`. A private Windows preset preview is available only in the local development server. Keep personal archives outside the repository.
 
+[Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/headers/), the production preview and the portable launcher use the same [Content Security Policy](public/_headers). The browser tests check the response header and fail on policy violations. The panel loads scripts, styles, fonts, images and the G6 codec from its own origin. [WebAssembly compilation](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src#unsafe_webassembly_execution) is enabled separately from JavaScript string evaluation. If you host the build elsewhere, configure your server to send the same HTTP header.
+
 The project is independent of Creative. The MIT license covers the project's own code. See [third-party notices](protocol/NOTICE) and the generated `THIRD-PARTY.txt` for third-party components.
 
 ## SBX Web 0.2.0 на русском

@@ -5,8 +5,20 @@ import {join} from 'node:path'
 export default defineConfig({
   base: './',
   server: { host:'127.0.0.1', cors:false, strictPort:true },
-  build:{target:'es2022', sourcemap: false},
+  build:{target:'es2022', sourcemap:false, assetsInlineLimit:0},
   plugins:[react(), {
+    name:'preview-pages-csp',
+    async configurePreviewServer(server) {
+      // Test the deployed policy with the compiled app. Vite dev needs HMR.
+      const headers=await readFile(join(server.config.build.outDir,'_headers'),'utf8')
+      const policy=headers.match(/^\s*Content-Security-Policy: (.+)$/m)?.[1]
+      if(!policy)throw new Error('Missing Content-Security-Policy in the build')
+      server.middlewares.use((_req,res,next)=>{
+        res.setHeader('Content-Security-Policy',policy)
+        next()
+      })
+    }
+  }, {
     name:'third-party-notices', apply:'build',
     async generateBundle(){
       const modules=['@fontsource-variable/manrope','@fontsource/ibm-plex-mono','react','react-dom','scheduler','lucide-react']

@@ -7,6 +7,7 @@ import { preview } from 'vite'
 
 const browser = await chromium.launch({ channel: process.env.SBX_BROWSER || 'chrome', headless: true })
 const failures = []
+const policy = (await readFile('dist/_headers','utf8')).match(/^\/\*\r?\n[ \t]+Content-Security-Policy: (.+)$/m)?.[1]
 // Downloads are forbidden by default, even during navigation and USB resets.
 // Each explicit export click authorizes only one matching file on its own tab.
 const expectedFile = new WeakMap()
@@ -51,6 +52,10 @@ async function openPage(records = null, language = 'ru') {
   page.context().on('page',watchDownloads)
   page.setDefaultTimeout(7500)
   page.on('pageerror', e=>failures.push(e.message))
+  await page.exposeFunction('reportCspFailure', directive=>failures.push('CSP blocked '+directive))
+  await page.addInitScript(()=>{
+    document.addEventListener('securitypolicyviolation', event=>window.reportCspFailure(event.effectiveDirective))
+  })
   await page.route('**/*', route=>{
     const request = new URL(route.request().url())
     if (request.origin === url) return route.continue()
@@ -63,7 +68,8 @@ async function openPage(records = null, language = 'ru') {
   // Existing workflows also exercise the Russian localization. Leave a fresh
   // profile untouched for the English default and persistence checks.
   if(language==='ru')await page.addInitScript(()=>localStorage.setItem('sbx-web:language:v1','ru'))
-  await page.goto(url)
+  const response=await page.goto(url)
+  assert.equal(response.headers()['content-security-policy'],policy)
   await page.getByRole('slider',{name:language==='ru'?'31 Гц':'31 Hz',exact:true}).waitFor()
   await page.locator('.tools .btn:enabled').waitFor()
   return page
@@ -633,6 +639,10 @@ async function local() {
 }
 
 try{
+  assert.ok(policy,'Missing global Pages CSP')
+  assert.match(policy,/script-src 'self' 'wasm-unsafe-eval';/)
+  assert.match(policy,/connect-src 'self';/)
+  assert.doesNotMatch(policy,/'unsafe-inline'|'unsafe-eval'/)
   server = await preview({preview:{host:'127.0.0.1',port:0,strictPort:false,open:false}})
   url = 'http://127.0.0.1:'+server.httpServer.address().port
   await languages()
@@ -646,6 +656,7 @@ try{
   assert.equal(unsolicited,0)
   assert.equal(exportsChecked,process.env.SBX_TEST_LOCAL==='1'?5:4)
   assert.deepEqual(failures,[])
+  console.log('OK  Pages Content-Security-Policy enforced with no violations')
 }finally{
   await browser.close()
   await server?.close()
