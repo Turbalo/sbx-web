@@ -14,6 +14,8 @@ Start with a change that can be reviewed and tested independently. A discovery t
 
 ## Translations and hosting
 
+The embedded demo clip in `src/sample.b64` is supplied by the project owner. The MIT license for the code does not cover the recording or video. Replace it with your own authorized media when redistributing the panel.
+
 Use `t(en, ru)` for interface labels and add each English message to every [translation catalog](src/locales). For variable content use numbered placeholders such as `t('Band {0}', 'Полоса {0}', index + 1)`. Keep presets and protocol identifiers independent of the display language. Check both desktop and mobile layouts after changing a label.
 
 [Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/headers/), the production preview and the portable launcher use the [same Content Security Policy](public/_headers). If you host the build elsewhere, configure your server to send the same HTTP header. Browser tests check for policy violations.

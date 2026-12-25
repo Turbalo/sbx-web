@@ -18,6 +18,7 @@ import {emptyLibrary, openLibrary, addPreset, listPresets, importFiles, selected
 import {language,languages,locale,t,setLanguage,updateDocumentLanguage,type Language} from './i18n'
 import {presetName,presetKey,availablePresets,flat,match,pick,label,valueName} from './presets'
 import {Dialog,IconButton,Switch} from './components'
+import {SoundTest} from './SoundTest'
 import {Panels,OutSelect,names,type Page} from './Panels'
 import {Equalizer} from './Equalizer'
 import {LibraryView, origin} from './LibraryView'
@@ -342,11 +343,10 @@ function App({device}:{device:Device}){
   return <div className="shell" onPointerDownCapture={()=>gesture.current++} onKeyDownCapture={e=>{if(!e.repeat)gesture.current++}}>
     <aside className={drawer?'sidebar open':'sidebar'}>
       <Logo onChange={switchLanguage}/>
-      <div className="device-art">
-        <img src={import.meta.env.BASE_URL+'g6.svg'} alt={t('Sound BlasterX G6 external sound card','Внешняя звуковая карта Sound BlasterX G6')}/>
+      <SoundTest drawer={drawer}>
         <b>Sound BlasterX G6</b>
         <button className={'status '+(real?'live':linked?'syncing':'')} onClick={()=>navigate('device')}><i/>{state.demo?t('Demo mode','Деморежим'):state.status==='reconnecting'&&!interrupted?t('Checking Direct Mode','Проверка Direct'):statusText()[state.status]}</button>
-      </div>
+      </SoundTest>
       <nav>
         {nav.map(([id,icon],i)=><div key={id}>
           {(i===0||i===6)&&<span className="nav-label">{i?t('Manage','Управление'):t('Audio','Звук')}</span>}

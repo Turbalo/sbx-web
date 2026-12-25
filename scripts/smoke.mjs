@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { preview } from 'vite'
 
-const browser = await chromium.launch({ channel: process.env.SBX_BROWSER || 'chrome', headless: true })
+const browser = await chromium.launch({ channel: process.env.SBX_BROWSER || 'chrome', headless: true, args:['--mute-audio'] })
 const failures = []
 const policy = (await readFile('dist/_headers','utf8')).match(/^\/\*\r?\n[ \t]+Content-Security-Policy: (.+)$/m)?.[1]
 // Downloads are forbidden by default, even during navigation and USB resets.
@@ -173,6 +173,40 @@ async function languages(){
   assert.equal((await trace(page)).sets,0)
   await page.close()
   console.log('OK  Seven UI languages, English default, persistence, localized decimals and unsaved edits')
+}
+
+async function soundTest(){
+  const page=await openPage(null,'en')
+  const before=await trace(page)
+  assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/sample-'))),false)
+  for(const action of ['stop','escape','drawer']){
+    if(action==='drawer'){
+      await page.setViewportSize({width:320,height:620})
+      await button(page,'Menu').click()
+    }
+    await button(page,'Test Sound').click()
+    const video=page.locator('.device-art video')
+    assert.equal(await page.locator('dialog').count(),0)
+    await page.waitForFunction(()=>document.querySelector('video')?.currentTime>.05)
+    assert.equal(await video.evaluate(v=>v.volume),.5)
+    assert.ok(await video.evaluate(v=>v.duration>19 && v.currentSrc.startsWith('data:video/webm;base64,')))
+    await button(page,'Pause').click()
+    assert.ok(await video.evaluate(v=>v.paused))
+    await button(page,'Mute').click()
+    assert.ok(await video.evaluate(v=>v.muted))
+    await button(page,'Play').click()
+    await video.evaluate(v=>{window.testPlayer=v})
+    if(action==='stop')await button(page,'Stop').click()
+    if(action==='escape')await page.keyboard.press('Escape')
+    if(action==='drawer')await page.mouse.click(298,300)
+    await video.waitFor({state:'detached'})
+    await page.waitForFunction(()=>window.testPlayer.paused&&!window.testPlayer.hasAttribute('src'))
+    assert.equal(await page.locator('.device-art img').count(),1)
+    assert.equal(page.context().pages().length,1)
+  }
+  assert.deepEqual(await trace(page),before)
+  await page.close()
+  console.log('OK  Inline sound test, lazy load, 50% volume, Stop, Escape and mobile dismissal')
 }
 
 async function factoryPresets(){
@@ -718,6 +752,7 @@ try{
   server = await preview({preview:{host:'127.0.0.1',port:0,strictPort:false,open:false}})
   url = 'http://127.0.0.1:'+server.httpServer.address().port
   await languages()
+  await soundTest()
   await factoryPresets()
   await demo()
   await channelLayout()

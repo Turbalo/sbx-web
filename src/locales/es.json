@@ -1,4 +1,11 @@
 {
+  "Play": "Reproducir",
+  "Pause": "Pausa",
+  "Mute": "Silenciar",
+  "Unmute": "Activar sonido",
+  "Stop": "Detener",
+  "Could not load the video.": "No se pudo cargar el vídeo.",
+  "Test Sound": "Probar sonido",
   "Stereo": "Estéreo",
   "Channel layout": "Configuración de canales",
   "Choose a layout in Sound Blaster Command or your system sound settings. WebHID cannot confirm the active layout.": "Elige la configuración en Sound Blaster Command o en los ajustes de sonido del sistema. WebHID no puede confirmar cuál está activa.",

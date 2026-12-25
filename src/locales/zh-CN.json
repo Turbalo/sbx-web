@@ -1,4 +1,11 @@
 {
+  "Play": "播放",
+  "Pause": "暂停",
+  "Mute": "静音",
+  "Unmute": "取消静音",
+  "Stop": "停止",
+  "Could not load the video.": "无法加载视频。",
+  "Test Sound": "测试声音",
   "Stereo": "立体声",
   "Channel layout": "声道布局",
   "Choose a layout in Sound Blaster Command or your system sound settings. WebHID cannot confirm the active layout.": "请在 Sound Blaster Command 或系统声音设置中选择声道布局。WebHID 无法确认当前使用的布局。",
