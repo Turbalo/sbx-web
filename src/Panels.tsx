@@ -2,6 +2,8 @@ import {type ReactNode} from 'react'
 import { AudioLines, Cable, Check, ChevronRight, Download, Headphones, Info, Mic, MonitorSpeaker, MousePointerClick, Palette, Radio, Volume2, SlidersHorizontal, Power, Speaker } from 'lucide-react'
 import { Slider, Switch, Select } from './components'
 import { MicEq } from './MicEq'
+import { ChannelLayout } from './ChannelLayout'
+import type { Library } from './library'
 import { EffectGlyph, hasEffectGlyph, type EffectGlyphName } from './EffectGlyph'
 import {label,effects,match} from './presets'
 import {voices} from './codec/voices'
@@ -70,6 +72,7 @@ export function OutSelect({value,disabled,onChange}:{value?:number,disabled:bool
 }
 interface Props {
   events:string[]
+  settings:Library['settings']
   options:Preferences; configure:(key:keyof Preferences,value:boolean)=>void;locked:boolean
   values:Values; state:Snapshot; page:Page; presets:Preset[]
   micTab:number; tab:(next:number)=>void
@@ -78,7 +81,7 @@ interface Props {
   connect:(demo:boolean)=>void; disconnect:()=>void
   refresh:()=>void
 }
-export function Panels({values:v,state,page,presets,micTab,tab,allowed,set,patch,connect,disconnect,refresh,options,configure,locked,events}:Props){
+export function Panels({values:v,state,page,presets,settings,micTab,tab,allowed,set,patch,connect,disconnect,refresh,options,configure,locked,events}:Props){
   const option=(key:keyof Preferences,title:string,help:string)=><Row title={title} help={help}>
     <Switch name={title} disabled={locked} value={Number(options[key])} onChange={n=>configure(key,!!n)}/>
   </Row>
@@ -127,8 +130,9 @@ export function Panels({values:v,state,page,presets,micTab,tab,allowed,set,patch
       ])}</Row>
       {line('virtualization',t('Headphone virtualization for line out','Виртуализация наушников для линейного выхода'))}
     </Group>
+    <ChannelLayout key={[state.status,state.demo,state.values.output,state.values.direct].join('-')} settings={settings} values={state.values}/>
     <Group title={t('Optical output','Оптический выход')} icon={<Cable/>}>{line('spdifDirect',t('For line out in speaker mode. Change this setting separately from other settings.','Для линейного выхода в режиме колонок. Изменяйте отдельно от остальных параметров.'))}</Group>
-    <p className="note"><Info/>{t('Set the sample rate, system volume and audio routing in your OS. Virtual 7.1 still needs testing with multichannel audio.','Частота, громкость системы и маршрутизация настраиваются в ОС. Для виртуального 7.1 ещё нужна проверка многоканального сигнала.')}</p>
+    <p className="note"><Info/>{t('Set the sample rate, system volume and audio routing in your OS.','Частота, громкость системы и маршрутизация настраиваются в ОС.')}</p>
   </>
   if(page==='mic')return <>
     <div className="seg"><button aria-pressed={!micTab} onClick={()=>tab(0)}>{t('Processing','Обработка')}</button><button aria-pressed={!!micTab} onClick={()=>tab(1)}>{t('Voice & EQ','Голос и EQ')}</button></div>

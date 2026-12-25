@@ -395,7 +395,7 @@ function App({device}:{device:Device}){
         </div>}
         {page==='eq'?<Equalizer {...common} muted={!v.eq||!!warning}/>:
           page==='library'?<LibraryView live={options.live} lib={lib} update={update} notify={notify} choose={choose} items={items} output={output}/>:
-          <Panels {...common} events={events} state={state} page={page} options={options} configure={configure} locked={sending||state.busy||!!count} micTab={micTab} tab={tab} presets={items} patch={micPreset} connect={connect} disconnect={disconnect} refresh={refresh}/>}
+          <Panels {...common} events={events} state={state} page={page} settings={lib.settings} options={options} configure={configure} locked={sending||state.busy||!!count} micTab={micTab} tab={tab} presets={items} patch={micPreset} connect={connect} disconnect={disconnect} refresh={refresh}/>}
         {!warning&&page==='eq'&&v.eq===0&&<div className="sync-note"><Info/>{t('The equalizer is off. Use the switch next to the heading to hear your changes.','Эквалайзер выключен. Чтобы услышать изменения, включите его рядом с заголовком.')}</div>}
         {(page!=='library'||count>0)&&<footer className={'apply'+(count?' pending':'')+(options.live?' automatic':'')}>
           <div className="apply-info">

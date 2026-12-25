@@ -294,6 +294,35 @@ async function demo() {
   console.log('OK  9 panels at 1366, 768 and 390 px')
 }
 
+async function channelLayout(){
+  const page=await openPage()
+  await nav(page,'Пресеты')
+  const config='<configuration><userSettings><Creative.Platform.Storage.ProductSettings.G6>'+
+    '<setting name="SelectedHeadphoneChannelMask" serializeAs="String"><value>1599</value></setting>'+
+    '<setting name="SelectedSpeakerChannelMask" serializeAs="String"><value>63</value></setting>'+
+    '</Creative.Platform.Storage.ProductSettings.G6></userSettings></configuration>'
+  await upload(page,{name:'user.config',mimeType:'application/xml',buffer:Buffer.from(config)})
+  await nav(page,'Воспроизведение')
+  const panel=page.locator('.channel-layout')
+  const saved=panel.locator('.saved-layout')
+  assert.match(await saved.innerText(),/Наушники · Virtual 7\.1/)
+  const initial=await trace(page)
+  await button(page,'Проверить каналы').click()
+  await panel.getByText(/Максимум каналов в браузере · \d+|Не удалось узнать число каналов/).waitFor()
+  await panel.locator('summary').click()
+  assert.equal(await panel.getByText(/Linux · GNOME/).isVisible(),true)
+  assert.deepEqual(await trace(page),initial)
+  await button(page,'Колонки').first().click()
+  await idle(page)
+  assert.match(await saved.innerText(),/Колонки · Virtual 5\.1/)
+  assert.equal(await panel.getByRole('status').innerText(),'Выход браузера')
+  await control(page,'Direct Mode').first().click()
+  await idle(page)
+  assert.equal(await saved.count(),0)
+  await page.close()
+  console.log('OK  Imported channel layouts, silent browser check, output changes and missing masks')
+}
+
 async function panels(){
   const page=await openPage()
   const toggle=async (name,expected)=>{
@@ -648,6 +677,7 @@ try{
   await languages()
   await factoryPresets()
   await demo()
+  await channelLayout()
   await panels()
   await hid()
   await hotplug()

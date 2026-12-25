@@ -31,6 +31,12 @@ The site includes 34 playback EQ curves, 22 SBX profiles and 11 microphone EQ cu
 | Hardware | Windows G6 tests covered 58 fields, live and manual writes, EQ, SBX and Direct Mode. The simulator also exercises USB disconnects. |
 | Limits | OS routing, mixer settings, firmware updates and global hotkeys are outside the WebHID panel. Demo mode cannot confirm audio quality. |
 
+### Stereo, Virtual 5.1 and Virtual 7.1
+
+Open **Playback → Channel layout**. **Check channels** reads the [browser output's maximum channel count](https://developer.mozilla.org/en-US/docs/Web/API/AudioDestinationNode/maxChannelCount) without playing a sound. The browser may be using HDMI or another device. An eight-channel limit alone cannot confirm that the G6 is processing virtual 7.1. If you import Command settings, the panel also shows the saved layout for the selected output and Direct Mode when available.
+
+To switch layouts on Windows, use the gear next to Headphones or Speakers in [Sound Blaster Command](https://support.creative.com/kb/ShowArticle.aspx?sid=200385). In [GNOME](https://help.gnome.org/gnome-help/sound-usespeakers.html), check which output profiles the system offers for the G6. [USB captures](https://github.com/Kaan88/mdmix/blob/9feb9043b9df3e4f6469c48812df6587c396fd48/doc/protocol.md#L274-L275) have yet to establish a G6 HID command to change the layout. The SBX Surround control and headphone virtualization on Line Out are separate settings.
+
 ## Development
 
 Run `npm test`, then `npm run build` and `npm run test:browser` with desktop Chrome installed. The browser suite uses a simulated HID device. For local development use `npm run dev`. A private Windows preset preview is available only in the local development server. Keep personal archives outside the repository.
@@ -87,7 +93,9 @@ The project is independent of Creative. The MIT license covers the project's own
 | Архивное хранение | Сценарии подсветки, Eax3, компенсационные CFG и неизвестные поля Creative сохраняются в исходных файлах. Воспроизведение анимаций и применение этих эффектов не подтверждены |
 | Зависит от системы | Микшер ОС, маршрутизация, источники записи, мониторинг, частота, тактирование и глобальные клавиши. Есть API и симулятор дополнения. Реальной интеграции с GNOME пока нет |
 
-Первый этап не покрывает 5.1/7.1 во всех режимах, тесты каналов и записи, фирменные сервисы, обновление драйвера и прошивки. Числа на карте сами по себе не подтверждают совпадение звучания с Windows.
+**Воспроизведение → Конфигурация каналов** показывает схемы стерео, Virtual 5.1 и Virtual 7.1. Если в импортированных настройках Command есть сохранённый режим для выбранного выхода и состояния Direct, он указан отдельно. «Проверить каналы» без звука определяет максимум для аудиовыхода браузера. Он может отличаться от G6. Для смены конфигурации используйте Command или доступные профили ОС. Подтверждённой команды WebHID для этого пока нет.
+
+Проверка звучания отдельных каналов и записи, фирменные сервисы, обновление драйвера и прошивки пока недоступны.
 
 ## Что проверено
 
