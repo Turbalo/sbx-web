@@ -7,10 +7,14 @@ noscript a{color:var(--hot)}
 .shell{display:grid;grid-template-columns:var(--side) 1fr;min-height:100dvh;background:var(--base)}
 .sidebar{display:flex;flex-direction:column;background:#151619;border-right:1px solid #292a2e;position:sticky;top:0;height:100dvh;overflow:auto;scrollbar-width:thin;z-index:2}
 .logo{display:flex;align-items:center;justify-content:flex-start;font-size:21px;letter-spacing:-.85px;font-weight:840;padding:0 16px 0 20px;min-height:78px;border-bottom:1px solid #292a2e;gap:5px}
-.languages{display:flex;gap:2px;margin-left:auto;flex:none;padding:3px;border-radius:8px;background:#0e0f11;border:1px solid #313239}
-.languages button{min-width:31px;height:27px;border-radius:5px;font:600 12px/1 'Manrope Variable',sans-serif;letter-spacing:.2px;color:var(--dim)}
-.languages button:hover{color:#fff;background:#24252a}
-.languages [aria-pressed=true]{background:#34353a;color:#fff}
+.languages{display:flex;position:relative;align-items:center;gap:5px;margin-left:auto;flex:none;padding:8px 7px;border-radius:8px;background:#1e1f23;border:1px solid #38393f;font:700 12px/1 'Manrope Variable',sans-serif;letter-spacing:.2px}
+.languages:hover{background:#292a30}
+.languages:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.logo .languages svg.lucide{width:15px;height:15px;margin:0;color:var(--soft)}
+.logo .languages svg.lucide-chevron-down{width:12px}
+.languages select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:14px}
+.short-save{display:none}
+@media(min-width:411px) and (max-width:940px){.tools button.btn .short-save{display:inline}}
 @media(min-width:861px) and (max-width:1100px){.sidebar .logo{font-size:19px;gap:3px;padding:0 11px}.sidebar .logo svg{width:22px;margin-right:2px}}
 .logo svg{width:26px;height:30px;color:var(--accent);margin-right:3px}.logo span{font-weight:520;color:#bfc0c6}
 .device-art{display:flex;flex-direction:column;align-items:center;padding:20px 0 25px;border-bottom:1px solid var(--line);margin:0 21px}
@@ -75,6 +79,14 @@ main{min-width:0}.topbar,.title-row,.inline,.page-title,.connection,.tools,.appl
 .band-name,.gain{font-size:13px;font-weight:500;letter-spacing:-.2px;line-height:1.4}.band-name{margin:23px 0 8px;color:#d5d6dc}.gain{color:var(--hot);cursor:default}
 .preamp{grid-column:2;align-self:flex-end;border-left:1px solid #34353b;position:relative;display:flex;justify-content:center}
 .preamp .fader{width:100%}.preamp>span{position:absolute;top:-28px;font-size:12px;color:#b0b2ba;font-weight:650}
+.preamp>span{flex:none;white-space:nowrap}
+@media(min-width:661px){.eq-body:lang(de),.eq-body:lang(es),.eq-body:lang(pt-BR){--pre-w:108px}}
+.fader[data-selected=true] .band-name{color:var(--hot);text-decoration:underline;text-underline-offset:3px}
+.fine-gain{display:flex;flex:none;align-items:center;gap:8px}
+.fine-gain .icon-btn{background:#23242a;border-color:#393b43;color:#e9e9ee}
+.fine-gain span{font:500 13px var(--mono);min-width:68px;text-align:center}
+.eq-fine{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 20px;padding-top:14px;margin-top:16px;border-top:1px solid var(--line)}
+.eq-fine strong{color:var(--hot);font-size:13px}
 .apply{justify-content:space-between;padding-top:20px;gap:10px;flex-wrap:wrap}
 .apply-info,.details,.note,.banner,.empty{font-size:13px;font-weight:530;color:var(--dim);gap:9px}.apply-info{flex-wrap:wrap}.details{color:#dedfe2}.apply-info svg,.details svg,.note svg,.banner svg{width:16px;height:16px}.apply-actions{gap:9px;margin-left:auto}.apply .primary{min-width:140px}.note{display:flex;line-height:1.6;align-items:flex-start}.note svg{margin-top:2px}
 .link-btn{color:var(--hot);font-size:13px}.link-btn:hover{text-decoration:underline}.banner{margin:0 0 18px;line-height:1.6;background:#ff763911;color:#f9bc95;border:1px solid #ff763939;border-radius:10px;padding:12px 16px}.banner.error,.warning{color:#ffaea0;border-color:#d8594c55;background:#d8594c10}.banner span{flex-grow:1}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);border-radius:11px;white-space:normal;background:#2f3137;box-shadow:0 7px 24px #0006;font-size:13px;color:white;padding:14px 20px;max-width:90vw;z-index:6;border:1px solid #4c4d54}.toast svg{color:var(--accent)}.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}

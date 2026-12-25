@@ -22,8 +22,11 @@ def collect():
     files = {
         "start.py": ROOT / "scripts/start.py",
         "README.md": ROOT / "docs/portable.md",
+        "README-ru.md": ROOT / "docs/portable-ru.md",
         "docs/linux.md": ROOT / "docs/linux.md",
+        "docs/linux-ru.md": ROOT / "docs/linux-ru.md",
         "docs/presets.md": ROOT / "docs/presets.md",
+        "docs/presets-ru.md": ROOT / "docs/presets-ru.md",
         "docs/sbx-library.schema.json": ROOT / "docs/sbx-library.schema.json",
     }
     names = set()
@@ -67,8 +70,11 @@ def main():
                 info.create_system = 3
                 info.external_attr = (0o100755 if member == "start.py" else 0o100644) << 16
                 payload = path.read_bytes()
-                if member == "README.md":  # portable.md moves up one directory in the ZIP
-                    payload = payload.replace(b"](linux.md)", b"](docs/linux.md)").replace(b"](presets.md)", b"](docs/presets.md)")
+                if member in ("README.md", "README-ru.md"):
+                    # Both portable guides move to the ZIP root. Resolve their sibling links there.
+                    for target, source in files.items():
+                        if source.parent == ROOT / "docs":
+                            payload = payload.replace(f"]({source.name})".encode(), f"]({target})".encode())
                 archive.writestr(info, payload, compress_type=ZIP_DEFLATED, compresslevel=9)
         with ZipFile(work) as archive:
             if archive.testzip() is not None or len(archive.namelist()) != len(files):

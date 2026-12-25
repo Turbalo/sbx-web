@@ -1,40 +1,50 @@
-# SBX Web для Sound BlasterX G6
+# SBX Web for Sound BlasterX G6
 
-Экспериментальная локальная панель управления для Creative Sound BlasterX G6 с USB ID `041e:3256`. Для запуска нужны Python 3.9 или новее и Google Chrome с WebHID. Устанавливать Node.js и собирать приложение из исходников не требуется.
+English · [Русский](portable-ru.md)
 
-## Запуск в Linux
+This ZIP includes a prebuilt control panel for Creative Sound BlasterX G6 (`041e:3256`). You need Python 3.9 or later and desktop Chrome with WebHID. You can try the controls in demo mode without a G6. The archive includes no personal profiles or Creative backups.
 
-1. Распакуйте весь архив. Оставьте файл `start.py` и каталог `web` рядом.
-2. В распакованной папке откройте терминал и запустите приложение от обычного пользователя.
+The interface starts in English (`en`). You can switch to Russian (`ru`), Spanish (`es`), German (`de`), French (`fr`), Brazilian Portuguese (`pt-BR`) or Simplified Chinese (`zh-CN`) without reloading.
 
-```sh
-python3 start.py
-```
+## Start the panel
 
-Скрипт попробует открыть Chrome или Chromium. Если вкладка не открылась, перейдите в Chrome по адресу [http://127.0.0.1:5186/](http://127.0.0.1:5186/). Оставьте терминал открытым на время работы.
+1. Extract the **entire ZIP**. Keep `start.py` next to the `web` folder.
+2. Open a terminal in the extracted folder. Run the command for your system as your regular user.
 
-Чтобы запустить сервер без открытия вкладки, используйте `python3 start.py --no-browser`. В Windows команда запуска — `py -3 start.py`, либо `python start.py`, если Python 3 доступен под этим именем.
+| System | Command |
+| --- | --- |
+| Linux | `python3 start.py` |
+| Windows | `py -3 start.py` or `python start.py` if that runs Python 3 |
 
-Для остановки закройте вкладку и нажмите `Ctrl+C` в терминале. При занятом порте проверьте, не запущена ли другая копия. Приложение использует один и тот же адрес, чтобы браузер снова увидел сохранённые данные.
+The launcher tries to open Chrome or Chromium. If no tab opens, navigate to [http://127.0.0.1:5186/](http://127.0.0.1:5186/) in Chrome. To start the server alone, add `--no-browser`. Keep the terminal open while using the panel. To stop, close the tab and press `Ctrl+C` in the terminal.
 
-## Первое подключение
+If the port is busy, check for a running copy. The fixed address lets the same browser profile find its saved library on your next visit.
 
-В версии 0.2.0 на настоящей G6 под Windows проверены подключение в Chrome, чтение, запись EQ, эффектов SBX и подсветки, включение и выключение Direct. Переоткрытие исчезнувшего интерфейса проверено в симуляторе. Для Linux остаётся проверить физическую карту. Системный микшер, выбор маршрута и глобальные клавиши остаются в ОС.
+## Connect and verify
 
-**Настройки применяются сразу.** Это относится и к выбору пресета. Для ручного применения с подтверждением выключите «Мгновенная запись» в разделе «Устройство» или выберите «Вручную» внизу звуковой панели. Импорт библиотеки не меняет звук.
+**Live writes are on by default.** Moving a slider, switching a control or choosing a preset can immediately change the connected card. To review edits first, turn off **Device → Apply instantly** or switch **Write** to **Manual**. Importing a library leaves the card unchanged.
 
-Там же доступны «Автоподключение» и «Переподключение после Direct». После первого разрешения браузер может сам открыть G6. При смене Direct дождитесь проверки режима. Если звук ушёл на HDMI, проверьте вывод в ОС. Журнал в разделе «Устройство» показывает события вкладки. Для проверки на двух системах используйте «Снимок JSON».
+1. Close other G6 controllers. Connect one G6 directly, choose **Connect G6** and select it in the browser dialog. If Linux cannot find or open the device, follow the [Ubuntu and GNOME guide](linux.md). Leave the system audio driver attached. Run the browser and server without administrator privileges.
+2. Open **Device**. Check the firmware and received settings against the card. Save a **JSON snapshot** before editing. This is a diagnostic record of the hardware state. Export the library separately to transfer presets.
+3. Pause playback and lower the volume. For the first reversible test, toggle the logo light. In manual mode, click **Apply**, review and confirm. Check the light and readback. Choose **Restore previous**, confirm again if in manual mode and re-read the setting.
+4. Change one setting at a time. When switching Direct Mode, wait for verification. If audio moves to HDMI, check your OS output and application routing. **Device** includes the session log and separate **Auto-connect** and **Reconnect after Direct Mode** controls. The browser can reopen a previously authorized G6.
 
-Перед записью сохраните снимок. Сравните прочитанные значения с состоянием карты. Для первой обратимой проверки используйте переключатель подсветки логотипа. После подтверждения нажмите «Вернуть прежние». В ручном режиме снова нажмите «Применить». Перечитайте состояние.
+## Connection and write preferences
 
-Сначала можно проверить интерфейс в деморежиме. Для управления настоящей картой подключите её напрямую, закройте другие программы управления G6 и выберите устройство в диалоге браузера. При первом тесте убавьте громкость до комфортного уровня. Меняйте по одному параметру и проверяйте результат на слух и повторным чтением.
+The three **Device** preferences are independent, initially enabled and saved for this site in the current browser profile.
 
-Если в Linux устройство не видно или доступ запрещён, откройте [инструкцию для Ubuntu и GNOME](linux.md). Панель работает через HID, а звук передаёт системный аудиодрайвер. Не запускайте браузер и локальный сервер с правами администратора. Поддержка конкретных функций зависит от прошивки, аудиорежима и операционной системы. Демонстрация не подтверждает работу физической карты.
+- **Apply instantly** sends the most recent slider value at intervals of at least 60 ms during a drag. The panel reads back changes. **Restore previous** covers the entire gesture.
+- **Auto-connect** uses [previously authorized WebHID devices](https://developer.mozilla.org/en-US/docs/Web/API/HID/getDevices) when exactly one eligible G6 is available. Disconnecting manually or entering demo mode pauses automatic selection in that tab, including across reloads. Connect manually or re-enable auto-connect to resume.
+- **Reconnect after Direct Mode** allows up to 18 seconds for the HID interface to return. The panel sends the mode switch once, verifies it and reads the settings again. If permission was lost, select the G6 again.
 
-## Пресеты и приватность
+The **Device** log shows the last 20 events in this tab, including readback, HID reconnection and system device list changes. Logging requires no microphone permission. Connecting or rediscovering a G6 reads settings without applying a preset.
 
-Сервер слушает только `127.0.0.1:5186` и отдаёт файлы из каталога `web`. Храните личные настройки за пределами этой папки. В поставке нет локальных профилей пользователя и резервных копий Creative.
+On Windows, physical checks covered Chrome connection, reads, selected EQ, SBX and lighting writes and both Direct Mode transitions. Reopening a missing HID interface was tested in simulation. Physical Linux testing is pending. Feature availability depends on firmware, audio mode and system configuration. Use the OS for routing, system mixing and global shortcuts.
 
-Откройте раздел «Пресеты» и импортируйте архив SBX Web или профиль Command. Экспортируйте библиотеку в отдельный файл перед переустановкой браузера, сменой профиля либо очисткой данных сайта. В разделе [«Перенос пресетов»](presets.md) описаны поддерживаемые файлы. Упомянутые там сборщик и тесты находятся в проекте исходного кода и для запуска портативной панели не нужны.
+## Presets and privacy
 
-Сведения о сторонних компонентах находятся в `web/THIRD-PARTY.txt`.
+The server listens only on `127.0.0.1:5186` and serves assets from `web`. Keep private data outside that folder. Use **Presets** to import a Command profile or an SBX Web backup. Before clearing site data, reinstalling your browser or switching profiles, export the library to a separate private file.
+
+See [Moving G6 presets](presets.md) for supported formats and backup contents. The optional collector and automated tests described there belong to the source repository. They are unnecessary for running this ZIP.
+
+Third-party notices are in `web/THIRD-PARTY.txt`.

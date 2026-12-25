@@ -5,7 +5,11 @@ import {join} from 'node:path'
 export default defineConfig({
   base: './',
   server: { host:'127.0.0.1', cors:false, strictPort:true },
-  build:{target:'es2022', sourcemap:false, assetsInlineLimit:0},
+  build:{
+    target:'es2022', sourcemap:false, assetsInlineLimit:0,
+    // Cache translations independently. Switching languages stays synchronous.
+    rolldownOptions:{output:{codeSplitting:{groups:[{name:'languages',test:/[\\/]src[\\/]locales[\\/]/}]}}},
+  },
   plugins:[react(), {
     name:'preview-pages-csp',
     async configurePreviewServer(server) {

@@ -106,14 +106,14 @@ export function LibraryView({lib,update,notify,choose,items,output,live}:{lib:Li
     {pair&&<Comparison pair={pair} live={live} close={()=>setPair(undefined)} choose={choose}/>}
     {modal&&<Dialog close={close} title={modalTitle[modal]}>
       {modal==='restore'&&revision&&<><p>{t(
-        `“${presetName(revision)}” will become the current version in this browser. The existing version will stay in history. Your card and Creative files will stay unchanged.`,
-        `«${presetName(revision)}» станет основной версией в библиотеке браузера. Текущая версия останется в истории. Карта и файлы Creative не изменятся.`,
+        '“{0}” will become the current version in this browser. The existing version will stay in history. Your card and Creative files will stay unchanged.',
+        '«{0}» станет основной версией в библиотеке браузера. Текущая версия останется в истории. Карта и файлы Creative не изменятся.',presetName(revision),
       )}</p>
         {revision.kind==='other'&&revision.source!=='user'&&<p>{t('This restores the entire PresetConfig file and all its presets.','Будет восстановлен весь файл PresetConfig с его пресетами.')}</p>}
         <button className="btn primary" disabled={busy} onClick={()=>run(async()=>{await update(await restoreVersion(lib,revision.id));setModal(null);notify(t('Version restored','Версия восстановлена'))})}>{t('Restore','Восстановить')}</button></>}
       {modal==='upload'&&(pending?<><p>{t(
-        `After import, your library will contain ${total} ${total===1?'preset':'presets'}, including your own. The card will stay unchanged.`,
-        `После импорта в библиотеке будет ${total} пресетов из файлов и собственных записей. Карта останется без изменений.`,
+        'Total presets after import, including your own · {0}. Your card will stay unchanged.',
+        'Всего пресетов после импорта, включая ваши · {0}. Карта останется без изменений.',total,
       )}</p>
         <button className="btn primary" disabled={busy} onClick={()=>run(async()=>{await update(pending);setModal(null);preview(undefined);notify(t('Library saved','Библиотека сохранена'))})}><Check/>{t('Save library','Сохранить библиотеку')}</button></>:<>
         <p>{t('Choose an SBX Web archive or original Creative files. All processing takes place in this browser.','Выберите архив SBX Web или исходные файлы Creative. Они обрабатываются в этом браузере.')}</p>
@@ -129,8 +129,8 @@ export function LibraryView({lib,update,notify,choose,items,output,live}:{lib:Li
       {modal==='export'&&<><p>{t('Download a single JSON file with saved profiles, profile assignments and imported data. Built-in presets and pending edits are excluded.','Скачать один JSON с сохранёнными профилями, их привязками и импортированными данными. Встроенные пресеты и неприменённые правки не включаются.')}</p>
         <p className="fine">{t('Original files may contain local paths. Keep your archive private.','Исходные файлы могут содержать локальные пути. Храните архив у себя.')}</p><button className="btn primary" disabled={busy} onClick={()=>run(download)}><Download/>{t('Download JSON','Скачать JSON')}</button></>}
       {modal==='delete'&&deleting&&<><p>{t(
-        `“${presetName(deleting)}” will be removed from this browser’s library.`,
-        `«${presetName(deleting)}» будет удалён из библиотеки этого браузера.`,
+        '“{0}” will be removed from this browser’s library.',
+        '«{0}» будет удалён из библиотеки этого браузера.',presetName(deleting),
       )}</p><button className="btn primary" disabled={busy} onClick={()=>run(async()=>{await update(await deletePreset(lib,deleting.id));setModal(null)})}>{t('Delete','Удалить')}</button></>}
       {error&&<p className="warning"><CircleAlert/>{error}</p>}
     </Dialog>}

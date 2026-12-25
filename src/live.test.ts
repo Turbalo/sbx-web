@@ -15,8 +15,8 @@ it('preserves linked effect switches for an exact SBX undo on G6',()=>{
 function rig() {
   let state: Snapshot = {
     status: 'ready', demo: false, busy: false,
-    values: { output: 4, direct: 0, spdifDirect: 0, scout: 0, sbx: 1, eq: 1, eq31: 3, eq62: -1, lighting: 0 },
-    writable: ['eq31', 'eq62', 'lighting'],
+    values: { output: 4, direct: 0, spdifDirect: 0, scout: 0, sbx: 1, eq: 1, eq31: 3, eq62: -1, preamp: -2.25, micBand8: 0, lighting: 0 },
+    writable: ['eq31', 'eq62', 'preamp', 'micBand8', 'lighting'],
   }
   const update = (patch: Partial<Snapshot>) => { state = { ...state, ...patch } }
   const operations: Array<(result?: Params | Error) => void> = []
@@ -47,6 +47,22 @@ const tick = (ms = 100) => vi.advanceTimersByTimeAsync(ms)
 describe('LiveWriter', () => {
   beforeEach(() => { vi.useFakeTimers() })
   afterEach(() => { vi.useRealTimers() })
+
+  it('sends tenths, tolerates float32 noise and keeps exact undo values for both equalizers', async () => {
+    const { writer, ui, operations, apply } = rig()
+    const values = { eq31: 3.1, preamp: -2.3, micBand8: -0.1 }
+    writer.edit(values, 1)
+    await tick()
+    expect(apply).toHaveBeenCalledExactlyOnceWith(values)
+    operations[0]({ eq31: Math.fround(3.1), preamp: Math.fround(-2.3), micBand8: Math.fround(-0.1) })
+    await tick()
+    expect(ui.confirmed).toHaveBeenCalledExactlyOnceWith({ eq31: 3, preamp: -2.25, micBand8: 0 })
+    writer.edit({ micBand8: -0.2 }, 2)
+    await tick()
+    operations[1]({ micBand8: -0.1 })
+    await tick()
+    expect(ui.failed).toHaveBeenCalledOnce()
+  })
 
   it('uses the language selected while the device is processing a write', async () => {
     const { writer, operations, ui } = rig()

@@ -7,16 +7,14 @@
   border-bottom:1px solid var(--line);
 }
 .group.mic-eq h3{padding:0;border:0}
-.mic-eq-body{
-  display:grid;
-  grid-template-columns:minmax(0,2fr) minmax(0,3fr);
-  padding:22px 0 14px;
-}
+.mic-eq-body{--mic-axis:32px;--slider-h:clamp(113px,15vh,168px);padding:18px 0 12px}
 .mic-eq-body h4{font-size:16px;margin:0;letter-spacing:-.22px;font-weight:680}
-.mic-eq-body p{font-size:13px;margin-top:6px}
-.mic-curves{padding-right:clamp(18px,2.2vw,36px)}
-.mic-curves .select{width:100%;margin-top:15px}
+.mic-eq-body p{font-size:13px;margin-top:5px;overflow-wrap:anywhere}
+.mic-curves{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,32%);column-gap:20px}
+.mic-curves .select{grid-area:1/2/3/3;width:100%;align-self:center}
 .mic-curves .select select{width:100%;min-width:0}
+.mic-curves p{grid-column:1}
+.mic-curves p:is(.mic-bypass,.mic-partial){grid-column:1/-1}
 .mic-curves p.mic-bypass{margin-top:16px;color:var(--soft)}
 .mic-curves .mic-partial{
   margin-top:13px;
@@ -28,71 +26,111 @@
 }
 .mic-curves .mic-partial svg{width:15px;height:15px;color:var(--hot);margin-top:3px}
 .mic-partial strong{color:var(--hot);margin-right:8px;font-weight:650}
-.mic-manual{padding-left:clamp(18px,2.2vw,36px);border-left:1px solid var(--line)}
-.mic-bands{margin-top:12px}
-.mic-band{
+.mic-manual{margin-top:17px;padding-top:17px;border-top:1px solid var(--line)}
+.mic-bands{
   display:grid;
-  grid-template-columns:auto minmax(0,1fr);
-  align-items:center;
-  column-gap:18px;
-  min-height:39px;
-  font-size:13px;
+  grid-template-columns:var(--mic-axis) repeat(8,minmax(0,1fr));
+  align-items:end;
+  text-align:center;
+}
+.mic-band{display:flex;flex-direction:column;align-items:center;min-width:0}
+.mic-frequency{
+  flex-direction:column;
+  margin:16px 0 4px;
+  gap:0;
+  height:37px;
+  width:min(100%,70px);
+  border-radius:6px;
   color:#d5d6de;
-  font-variant-numeric:tabular-nums;
+  font:500 13px/1.35 var(--mono);
 }
-.mic-band .range{gap:8px}
-.mic-band .range span{min-width:65px}
-.mic-band .range input{
-  --gain-track:linear-gradient(to right,
-    #39393e min(50%,var(--fill)),
-    var(--accent) min(50%,var(--fill)) max(50%,var(--fill)),
-    #39393e max(50%,var(--fill)));
-  background:linear-gradient(#82848e,#82848e) center/1px 13px no-repeat;
-}
-.mic-band .range input::-webkit-slider-runnable-track{background:var(--gain-track)}
-.mic-band .range input::-moz-range-track{background:var(--gain-track)}
+.mic-frequency small{color:#afb2bd;font-size:11px}
+.mic-frequency:hover,.mic-frequency[aria-pressed=true]{background:#ff762f15;color:var(--hot)}
+.mic-frequency[aria-pressed=true] small{color:inherit}
+.mic-reading,.mic-unit{font:500 12px/1.5 var(--mono);color:var(--hot);letter-spacing:-.25px}
+.mic-unit{color:var(--dim);text-align:left}
+.mic-band[data-active=true] .knob{outline:1px solid var(--hot)}
+.mic-band .fader-track:focus-within .knob{outline:2px solid var(--hot);outline-offset:2px}
 
-/* The plot uses band indices only. A missing reading breaks the line. */
+/* Points and faders share the same axis and spacing. Unknown values break the line. */
 .mic-graph{
-  margin:22px 0 24px;
+  margin:24px 0 36px;
   display:grid;
-  grid-template-columns:32px 1fr;
+  grid-template-columns:var(--mic-axis) minmax(0,1fr);
   font:11px var(--mono);
   color:#aaaeba;
 }
-.mic-graph-title{grid-column:1/-1;font:600 12px/1.5 'Manrope Variable',Arial,sans-serif;margin-bottom:16px}
 .mic-graph-scale{display:flex;flex-direction:column;justify-content:space-between;line-height:0}
 .mic-graph-plot{
-  height:115px;
+  height:clamp(112px,16vh,180px);
   display:flex;
   position:relative;
-  background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 25%);
+  background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 25%),#10111440;
   border-bottom:1px solid var(--line);
 }
 .mic-graph-plot svg{width:100%;height:100%;position:absolute;overflow:visible;stroke:var(--hot)}
 .mic-graph-plot svg>*{vector-effect:non-scaling-stroke;stroke-width:2}
 .mic-graph-plot .mic-graph-zero{stroke:#62646d;stroke-width:1;stroke-dasharray:4 4}
 .mic-graph-band{position:relative;flex:1;display:flex;justify-content:center}
+.mic-graph-band:before{content:"";height:100%;border-left:1px dashed #36373e}
+.mic-graph-band[data-active=true]:before{border-color:#ff843a88}
 .mic-graph-band i{
   position:absolute;
-  width:8px;
-  height:8px;
+  width:min(100%,36px);
+  height:36px;
+  display:grid;
+  place-items:center;
+  cursor:ns-resize;
+  touch-action:none;
+  user-select:none;
+  transform:translateY(-50%);
+}
+.mic-graph-band i[data-locked=true]{cursor:default;touch-action:auto}
+.mic-graph-band i:after{
+  content:"";
+  width:7px;
+  height:7px;
   border:2px solid var(--hot);
   border-radius:50%;
   background:var(--panel);
-  transform:translateY(-50%);
 }
-.mic-graph-band span{position:absolute;top:calc(100% + 9px)}
+.mic-graph-band[data-active=true] i:after,.mic-graph-band i:hover:after{
+  background:var(--hot);
+  box-shadow:0 0 0 4px #ff762f25;
+}
+.mic-guide{
+  margin-top:15px;
+  display:flex;
+  gap:10px 18px;
+  align-items:center;
+  justify-content:space-between;
+  background:#111216;
+  border:1px solid var(--line);
+  padding:10px 13px;
+  border-radius:10px;
+}
+.mic-guide p{margin:0;color:#c7cad3}
+.mic-guide p strong{color:var(--hot);white-space:nowrap;margin-right:7px}
+.mic-manual .mic-reference{font-size:12px;margin-top:10px}
 
 @media(max-width:660px){
   .mic-eq>header{padding-bottom:15px}
-  .mic-eq-body{display:block;padding:17px 0 6px}
+  .mic-eq-body{--mic-axis:24px;--slider-h:118px;padding:15px 0 10px}
   .mic-eq-body h4{font-size:15px}
   .mic-eq-body p{font-size:12px}
-  .mic-curves{padding:0 0 20px}
-  .mic-graph{margin:22px 0 24px}
-  .mic-graph-plot{height:80px}
-  .mic-manual{border-top:1px solid var(--line);border-left:0;padding:17px 0 0}
-  .mic-band{column-gap:12px;min-height:43px}
-  .mic-band .range span{min-width:58px;font-size:12px}
+  .mic-curves{display:block}
+  .mic-curves .select{margin-top:10px}
+  .mic-graph{margin:22px 0 32px;font-size:10px}
+  .mic-graph-plot{height:110px}
+  .mic-guide{flex-direction:column;align-items:stretch}
+  .mic-guide .fine-gain{justify-content:space-between}
+  .mic-frequency{font-size:12px}
+  .mic-frequency small{font-size:10px}
+  .mic-reading,.mic-unit{font-size:clamp(8.7px,2.7vw,12px)}
+}
+@media(max-width:360px){
+  .mic-eq-body{--mic-axis:20px}
+  .mic-frequency{font-size:11px}
+  .mic-frequency small,.mic-graph{font-size:9px}
+  .mic-graph-band i:after{width:6px;height:6px}
 }

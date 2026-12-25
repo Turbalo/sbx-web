@@ -31,6 +31,14 @@ export function Row({title,help,glyph,children}:{title:string,help?:string,glyph
   </div>
 }
 export const icons={headphones:<Headphones/>,speakers:<Speaker/>}
+// The original English voice name remains the stable selector value and lookup key.
+const voiceNamesRu:Record<string,string>={
+  Neutral:'Нейтральный голос',Male:'Мужской голос',Female:'Женский голос',
+  Kid:'Детский голос',Elderly:'Пожилой голос','Deep Voice':'Низкий голос',
+  'From Up North':'Гость с Севера',Unstable:'Дрожащий голос',Emo:'Эмо',
+  Elf:'Эльф',Dwarf:'Гном',Demon:'Демон',Infiltrator:'Лазутчик',Brute:'Громила',
+  Orc:'Орк',Marine:'Морпех',Chipmunk:'Бурундук',Robot:'Робот'
+}
 const descriptions=localized({
   surround:'Soundstage width',crystalizer:'Detail and attack',bass:'Low-end depth',
   smartVolume:'Volume leveling',dialog:'Speech clarity'
@@ -97,7 +105,7 @@ export function Panels({values:v,state,page,presets,settings,micTab,tab,allowed,
     return <div className="select"><select aria-label={t('Voice preset','Пресет голоса')} value={current?.name??''}
       disabled={!allowed('voiceParam1')} onChange={e=>{const p=voices.find(p=>p.name===e.target.value);if(p)patch(p.params)}}>
       <option disabled value="">{t('Choose a preset','Выберите пресет')}</option>
-      {voices.map(p=><option key={p.name} value={p.name}>{p.name}</option>)}</select><ChevronRight style={{transform:'rotate(90deg)'}}/></div>
+      {voices.map(p=><option key={p.name} value={p.name}>{t(p.name,voiceNamesRu[p.name]??p.name)}</option>)}</select><ChevronRight style={{transform:'rotate(90deg)'}}/></div>
   }
   if(page==='sbx')return <section className="effects">
     {effects.map(k=>{

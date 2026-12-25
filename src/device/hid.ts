@@ -324,8 +324,8 @@ export class HidLink {
         ))
       }
       if (!confirmed) throw new Error(t(
-        `The G6 did not confirm the change to ${key}. Refresh the device settings.`,
-        `G6 не подтвердила изменение ${key}. Обновите состояние`,
+        'The G6 did not confirm the change to {0}. Refresh the device settings.',
+        'G6 не подтвердила изменение {0}. Обновите состояние',key,
       ))
     } finally {
       this.writing = undefined

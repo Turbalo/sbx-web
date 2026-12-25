@@ -12,6 +12,12 @@ Start with a change that can be reviewed and tested independently. A discovery t
 | Investigate a Linux connection problem | [Linux guide](docs/linux.md) |
 | Run a coding agent | [Repository instructions](AGENTS.md) |
 
+## Translations and hosting
+
+Use `t(en, ru)` for interface labels and add each English message to every [translation catalog](src/locales). For variable content use numbered placeholders such as `t('Band {0}', 'Полоса {0}', index + 1)`. Keep presets and protocol identifiers independent of the display language. Check both desktop and mobile layouts after changing a label.
+
+[Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/headers/), the production preview and the portable launcher use the [same Content Security Policy](public/_headers). If you host the build elsewhere, configure your server to send the same HTTP header. Browser tests check for policy violations.
+
 ## Set up
 
 Use Node.js compatible with the pinned Vite version, npm and an installed Chrome for the browser suite. Run commands in the repository root. [package.json](package.json) defines the scripts and [package-lock.json](package-lock.json) pins dependencies.

@@ -1,8 +1,9 @@
-import {useId,useMemo,useState} from 'react'
+import {useId,useMemo,useRef,useState,type CSSProperties,type PointerEvent} from 'react'
 import {ChevronDown, Info, SlidersHorizontal} from 'lucide-react'
-import {Slider, Switch} from './components'
+import {FineGain} from './FineGain'
+import {Switch} from './components'
 import type {Params, Preset, Values} from './contracts'
-import {label,match,presetKey,presetName} from './presets'
+import {db,dragGain,gainStep,label,match,presetKey,presetName} from './presets'
 import {t} from './i18n'
 import './micEq.css'
 
@@ -38,26 +39,112 @@ function micCurves(presets:Preset[]) {
   return curves
 }
 
-function CurveGraph({values}:{values:Values}){
+// Reference labels from the factory VoiceEq profiles, not measurements of the DSP filters.
+const frequencies=[31,62,125,250,500,1000,2000,4000] as const
+
+function bandGuides(){
+  const tips=[
+    t('Cut to reduce low rumble from wind or vibrations.','Убавьте, чтобы приглушить низкий гул от ветра или вибраций.'),
+    t('Cut if deep bass overwhelms your voice.','Убавьте, если бас заглушает голос.'),
+    t('Boost for warmth. Cut if your voice sounds too bassy.','Прибавьте для теплоты. Убавьте, если в голосе слишком много баса.'),
+    t('Boost for a fuller voice. Cut if it sounds muddy.','Прибавьте для полноты голоса. Убавьте, если слова звучат глухо.'),
+    t('Cut if your voice sounds like it is inside a box.','Убавьте, если голос звучит как из коробки.'),
+    t('Boost to bring your voice forward. Cut to soften a nasal tone.','Прибавьте, чтобы выделить голос. Убавьте, чтобы смягчить гнусавость.'),
+    t('Boost for clearer speech. Cut if your voice sounds harsh.','Прибавьте для разборчивости речи. Убавьте, если голос звучит резко.'),
+    t('Boost for clearer consonants. Cut if they sound too sharp.','Прибавьте для чёткости согласных. Убавьте, если они звучат слишком резко.')
+  ]
+  return frequencies.map((hz,i)=>{
+    const unit=hz<1000?t('Hz','Гц'):t('kHz','кГц')
+    const number=hz<1000?hz:hz/1000
+    return {number,unit,name:number+' '+unit,tip:tips[i]}
+  })
+}
+
+interface BandEditorProps {
+  values:Values
+  allowed:(k:Band)=>boolean
+  change:(k:Band,n:number)=>void
+}
+
+function BandEditor({values,allowed,change}:BandEditorProps){
+  const id=useId()
+  const graph=useRef<HTMLDivElement>(null)
+  const drag=useRef<{pointer:number,index:number,y:number,initial:number,height:number,last:number}|null>(null)
+  const [active,select]=useState(0)
+  const guides=bandGuides()
+  const unit=t('dB','дБ')
   const gains=bands.map(k=>values[k])
-  if(!gains.some(v=>v!=null))return null
-  return <div className="mic-graph" aria-hidden="true">
-    <span className="mic-graph-title">{t('Current levels, dB','Текущие уровни, дБ')}</span>
-    <div className="mic-graph-scale"><span>+12</span><span>0</span><span>−12</span></div>
-    <div className="mic-graph-plot">
-      <svg viewBox="0 0 16 24" preserveAspectRatio="none">
-        <path d="M0 12H16" className="mic-graph-zero"/>
-        {gains.map((v,i)=>{
-          const next=gains[i+1]
-          return v!=null&&next!=null?<line key={i} x1={2*i+1} y1={12-v} x2={2*i+3} y2={12-next}/>:null
-        })}
-      </svg>
-      {gains.map((v,i)=><div className="mic-graph-band" key={i}>
-        {v!=null&&<i style={{top:(12-v)/24*100+'%'}}/>}
-        <span>{i+1}</span>
-      </div>)}
+  const writable=(i:number)=>gains[i]!=null&&allowed(bands[i])
+  const reading=(i:number)=>gains[i]==null?t('Unknown','Неизвестно'):db(gains[i])+' '+unit
+  function start(e:PointerEvent<HTMLElement>,i:number){
+    const initial=gains[i]
+    const height=graph.current?.getBoundingClientRect().height
+    if(!e.isPrimary||e.button!==0||drag.current||!height||initial==null||!writable(i))return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current={pointer:e.pointerId,index:i,y:e.clientY,initial,height,last:initial}
+    select(i)
+  }
+  function move(e:PointerEvent<HTMLElement>){
+    const d=drag.current
+    if(!d||d.pointer!==e.pointerId||!writable(d.index))return
+    // Use the initial grab offset and geometry throughout one live-write gesture.
+    const delta=(d.y-e.clientY)*24/d.height
+    const next=dragGain(d.initial,delta)
+    if(d.last===next)return
+    d.last=next
+    change(bands[d.index],next)
+  }
+  function stop(e:PointerEvent<HTMLElement>){
+    if(drag.current?.pointer===e.pointerId)drag.current=null
+  }
+  const selected=gains[active]
+  return <>
+    <div className="mic-graph" aria-hidden="true">
+      <div className="mic-graph-scale"><span>+12</span><span>0</span><span>−12</span></div>
+      <div className="mic-graph-plot" ref={graph}>
+        <svg viewBox="0 0 16 24" preserveAspectRatio="none">
+          <path d="M0 12H16" className="mic-graph-zero"/>
+          {gains.map((v,i)=>{
+            const next=gains[i+1]
+            return v!=null&&next!=null?<line key={i} x1={2*i+1} y1={12-v} x2={2*i+3} y2={12-next}/>:null
+          })}
+        </svg>
+        {gains.map((v,i)=><div className="mic-graph-band" key={i} data-active={i===active}>
+          {v!=null&&<i style={{top:(12-v)/24*100+'%'}} data-locked={!writable(i)}
+            title={guides[i].name+' · '+reading(i)} onPointerDown={e=>start(e,i)} onPointerMove={move}
+            onPointerCancel={stop} onPointerUp={stop} onLostPointerCapture={stop}/>}
+        </div>)}
+      </div>
     </div>
-  </div>
+    <div className="mic-bands">
+      <span className="mic-unit" aria-hidden="true">{unit}</span>
+      {bands.map((k,i)=>{
+        const value=gains[i]
+        const guide=guides[i]
+        const level=((value??0)+12)/24*100
+        const title=t('Band {0}','Полоса {0}',i+1)
+        return <div key={k} className="mic-band" data-active={i===active}>
+          <div className="fader-track" style={{'--level':level+'%','--bar':Math.abs(level-50)+'%'} as CSSProperties}>
+            <div className="rail"><i/></div><div className="knob"><b/></div>
+            <input type="range" min={-12} max={12} step={gainStep} value={value??0} disabled={!writable(i)}
+              aria-orientation="vertical" aria-label={guide.name} aria-valuetext={reading(i)} aria-describedby={id+'-'+i}
+              title={guide.name+' · '+guide.tip} onFocus={()=>select(i)} onPointerDown={()=>select(i)}
+              onChange={e=>{select(i);change(k,e.currentTarget.valueAsNumber)}}/>
+          </div>
+          <button className="mic-frequency" type="button" aria-label={guide.name} aria-pressed={i===active}
+            aria-describedby={id+'-'+i} title={guide.tip} onClick={()=>select(i)}>
+            {guide.number}<small>{guide.unit}</small>
+          </button>
+          <span className="mic-reading" aria-hidden="true">{value==null?'—':db(value)}</span>
+          <span id={id+'-'+i} hidden>{title} · {guide.tip}</span>
+        </div>
+      })}
+    </div>
+    <div className="mic-guide">
+      <p><strong>{guides[active].name}</strong> {guides[active].tip}</p>
+      <FineGain name={guides[active].name} value={selected} disabled={!writable(active)} change={n=>change(bands[active],n)}/>
+    </div>
+  </>
 }
 
 interface Props {
@@ -77,7 +164,6 @@ export function MicEq({values,presets,allowed,set,patch}:Props){
   const current=picked&&!picked.missing.length?picked:curves.find(c=>!c.missing.length&&match(c.gains,values))??picked
   const partial=current?.missing.length?current:undefined
   const writable=(c:Curve)=>c.included.every(allowed)
-  const unit=t('dB','дБ')
   return <section className="card group mic-eq">
     <header>
       <h3><SlidersHorizontal/>{label.micEq}</h3>
@@ -106,25 +192,16 @@ export function MicEq({values,presets,allowed,set,patch}:Props){
         {partial&&<p className="mic-partial" id={id+'-partial'}><Info/><span>
           <strong>{partial.included.length}/8</strong>
           {partial.missing.length===1
-            ? t(`${presetName(partial.preset)} leaves band ${partial.missing[0]} unchanged.`,`«${presetName(partial.preset)}» не меняет полосу ${partial.missing[0]}.`)
-            : t(`${presetName(partial.preset)} leaves bands ${partial.missing.join(', ')} unchanged.`,`«${presetName(partial.preset)}» не меняет полосы ${partial.missing.join(', ')}.`)}
+            ? t('{0} leaves band {1} unchanged.','«{0}» не меняет полосу {1}.',presetName(partial.preset),partial.missing[0])
+            : t('{0} leaves bands {1} unchanged.','«{0}» не меняет полосы {1}.',presetName(partial.preset),partial.missing.join(', '))}
         </span></p>}
-        <CurveGraph values={values}/>
         {values.micEq===0&&<p className="mic-bypass">{t('Turn on Microphone EQ to hear your changes.','Чтобы услышать изменения, включите эквалайзер микрофона.')}</p>}
       </section>
       <section className="mic-manual" aria-labelledby={id+'-manual'}>
         <h4 id={id+'-manual'}>{t('Individual bands','Ручная настройка полос')}</h4>
-        <p>{t('Each band covers one frequency range. Move its slider to boost or cut it. At 0 dB the gain is neutral.','Полоса — один диапазон частот. Ползунок усиливает или ослабляет только его. При 0 дБ уровень не меняется.')}</p>
-        <div className="mic-bands">
-          {bands.map((k,i)=>{
-            const title=t('Band ','Полоса ')+(i+1)
-            return <div key={k} className="mic-band">
-              <span>{title}</span>
-              <Slider name={title} value={values[k]} min={-12} max={12} step={0.5} unit={unit} disabled={!allowed(k)}
-                onChange={n=>{choose(undefined);set(k,n)}}/>
-            </div>
-          })}
-        </div>
+        <p>{t('Drag a point or move a slider to adjust one band. At 0 dB the gain is neutral.','Перетащите точку или сдвиньте ползунок, чтобы изменить одну полосу. При 0 дБ уровень не меняется.')}</p>
+        <BandEditor values={values} allowed={allowed} change={(k,n)=>{choose(undefined);set(k,n)}}/>
+        <p className="mic-reference">{t('Select a frequency for a voice tip. Frequencies from factory presets are shown as a guide.','Нажмите на частоту, чтобы увидеть подсказку для голоса. Частоты из заводских пресетов указаны для ориентира.')}</p>
       </section>
     </div>
   </section>

@@ -2,7 +2,7 @@ import { useState,useEffect,useRef,useMemo,type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   AudioLines, SlidersVertical, Radar, Headphones, Mic, Radio, SunMedium, LibraryBig, Settings2,
-  Menu, X, Unplug, Cable, Check, RotateCcw, ChevronDown, ChevronLeft, ChevronRight, Save, RefreshCw,
+  Menu, X, Unplug, Cable, Check, RotateCcw, ChevronDown, ChevronLeft, ChevronRight, Save, RefreshCw, Globe,
   CircleAlert, Info, Waves, Undo2, Search, HardDrive, Plug, ArrowRight, LoaderCircle, Zap, Hand,
 } from 'lucide-react'
 import '@fontsource-variable/manrope'
@@ -15,7 +15,7 @@ import {loadCodec} from './codec'
 import { voiceKeys } from './codec/voices'
 import {createDevice} from './device'
 import {emptyLibrary, openLibrary, addPreset, listPresets, importFiles, selectedId,type Library} from './library'
-import {language,locale,t,setLanguage,updateDocumentLanguage,type Language} from './i18n'
+import {language,languages,locale,t,setLanguage,updateDocumentLanguage,type Language} from './i18n'
 import {presetName,presetKey,availablePresets,flat,match,pick,label,valueName} from './presets'
 import {Dialog,IconButton,Switch} from './components'
 import {Panels,OutSelect,names,type Page} from './Panels'
@@ -37,11 +37,12 @@ const errorText=(error:unknown)=>error instanceof Error?error.message:t('Could n
 const differs=(k:K,a:number|undefined,b:number)=>a==null|| (k.startsWith('voiceParam')?Math.fround(a)!==Math.fround(b):Math.abs(a-b)>.00009)
 const presetScope=(p:Preset,output:number)=>output===2?p.speakers:p.headphones
 function Logo({onChange}:{onChange:(next:Language)=>void}){return <div className="logo"><svg viewBox="0 0 36 36" aria-hidden="true" fill="none"><path stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" d="M4 15v6m7-12v18m7-24v30m7-23v16m7-12v8"/></svg>SBX <span>Web</span>
-  <div className="languages" role="group" aria-label={t('Language','Язык')}>
-    {(['en','ru'] as const).map(code=>
-      <button type="button" key={code} lang={code} aria-label={code==='en'?'English':'Русский'}
-        aria-pressed={language()===code} onClick={()=>onChange(code)}>{code.toUpperCase()}</button>)}
-  </div>
+  <label className="languages" title={t('Language','Язык')}>
+    <Globe aria-hidden="true"/>{language().slice(0,2).toUpperCase()}<ChevronDown aria-hidden="true"/>
+    <select aria-label={t('Language','Язык')} value={language()} onChange={event=>onChange(event.target.value as Language)}>
+      {Object.entries(languages).map(([code,name])=><option key={code} lang={code} value={code}>{name}</option>)}
+    </select>
+  </label>
 </div>}
 async function restore(library:Library){
   if(import.meta.env.DEV && !library.files.length && location.hostname==='127.0.0.1'){
@@ -376,7 +377,7 @@ function App({device}:{device:Device}){
           <div className="page-title"><h1>{names[page]}</h1>{onProfile&&<Switch name={names[page]} value={v[kind]} disabled={!allowed(kind)} onChange={n=>change(kind,n)}/>}</div>
           {onProfile&&<div className="tools">
             {page==='eq'&&<button className="text-btn" title={t('Reset equalizer','Сбросить эквалайзер')} disabled={!allowed('preamp')} onClick={()=>patch(flat)}><RotateCcw/><span>{t('Reset','Сбросить')}</span></button>}
-            <button className="btn" aria-label={t('Save preset','Сохранить пресет')} onClick={()=>{name('');dialog('save')}} disabled={!ready||!libraryReady}><Save/>{t('Save','Сохранить')}<span>{t(' preset',' пресет')}</span></button>
+            <button className="btn" aria-label={t('Save preset','Сохранить пресет')} onClick={()=>{name('');dialog('save')}} disabled={!ready||!libraryReady}><Save/><span>{t('Save preset','Сохранить пресет')}</span><span className="short-save">{t('Save','Сохранить')}</span></button>
           </div>}
         </div>
         {visibleError&&<div className="banner error" role="alert"><CircleAlert/><span>{visibleError}</span>
@@ -387,7 +388,7 @@ function App({device}:{device:Device}){
         {!state.demo&&!real&&state.status==='disconnected'&&<div className="banner"><Cable/>{t('Connect your device or try demo mode.','Подключите карту или включите демонстрацию.')}<button className="link-btn" onClick={()=>connect(true)}>{t('Demo mode','Деморежим')}</button></div>}
         {onProfile&&<div className={'preset-bar '+(page==='eq'?'eq-bar':'')}>
           <button className="picker" disabled={!ready||sending} aria-label={t('Choose preset','Выбрать пресет')} onClick={()=>{search('');dialog('pick')}}>
-            <Waves/><span>{current?presetName(current):matches.length>1?t(matches.length+' matching presets','Совпадений · '+matches.length):(count?t('Custom','Свои настройки'):t('G6 settings','Настройки G6'))}</span><ChevronDown/>
+            <Waves/><span>{current?presetName(current):matches.length>1?t('{0} matching presets','Совпадений · {0}',matches.length):(count?t('Custom','Свои настройки'):t('G6 settings','Настройки G6'))}</span><ChevronDown/>
           </button>
           <div className="prev-next"><IconButton title={t('Previous preset','Предыдущий пресет')} disabled={!ready||!!warning} onClick={()=>cycle(-1)}><ChevronLeft/></IconButton>
           <IconButton title={t('Next preset','Следующий пресет')} disabled={!ready||!!warning} onClick={()=>cycle(1)}><ChevronRight/></IconButton></div>

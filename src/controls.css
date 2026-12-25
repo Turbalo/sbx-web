@@ -1,7 +1,8 @@
 .scrim{display:none}
 .group{padding:22px 27px 8px}.group h3{display:flex;align-items:center;gap:11px;padding-bottom:20px;border-bottom:1px solid var(--line)}.group h3 svg{color:var(--accent)}
 .row{padding:19px 0;gap:22px;justify-content:space-between}.row+.row,.record+.record,.diff+.diff{border-top:1px solid var(--line)}
-.row-title{min-width:0;max-width:620px}.row-title strong{font-size:15px;font-weight:660}.row p{margin-top:4px;font-size:13px;max-width:600px}.row>.mono{text-align:right}
+.row>.btn{flex:none;max-width:100%;white-space:normal;min-height:40px;height:auto}
+.row-title{min-width:0;max-width:620px;overflow-wrap:anywhere}.row-title strong{font-size:15px;font-weight:660}.row p{margin-top:4px;font-size:13px;max-width:600px}.row>.mono{text-align:right}
 .tag,.pick-list b{background:#ffffff08;border:1px solid #ffffff10;padding:4px 9px;font-size:12px;color:#a8abb5;font-weight:540;border-radius:6px;white-space:nowrap}
 .tips{padding:0 0 0 20px;font-size:13px}.tips li{margin-bottom:10px;padding-left:7px}.tips li::marker{color:var(--hot)}
 .effects{margin-top:17px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.effect{padding:22px 24px;align-self:stretch}

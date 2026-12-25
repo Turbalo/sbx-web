@@ -1,10 +1,12 @@
-# Системные функции · API v1
+# System audio API v1
 
-[Модуль TypeScript](../src/os/index.ts) отделяет состояние звуковой системы компьютера от [команд G6](extensions.md). Универсальная сборка может работать без системного адаптера. Модуль не обращается к HID, не открывает соединений, не загружает расширения и не выбирает адаптер автоматически. В комплекте есть только симулятор в памяти.
+English · [Русский](system-api-ru.md) · [TypeScript module](../src/os/index.ts) · [Tests](../src/os/os.test.ts)
 
-## Подключение для разработки
+The system API keeps the computer's audio state separate from [G6 controls](extensions.md). The standard build works without a system adapter. This module has no HID access, makes no network connections and never discovers adapters or loads external code. The only included adapter is an in-memory simulator.
 
-Пример из файла внутри `src/` работает целиком в памяти.
+## Try the simulator
+
+Use this example from a TypeScript module in `src/`.
 
 ```ts
 import { connectSystem, createSystemSimulator } from './os'
@@ -12,44 +14,51 @@ import { connectSystem, createSystemSimulator } from './os'
 const simulator = createSystemSimulator()
 const system = connectSystem(simulator)
 const stop = system.subscribe(({ connected, values }) => {
-  console.log(connected, values.volume ?? 'Нет данных')
+  console.log(connected, values.volume ?? 'Unknown')
 })
 
-// В UI вызывайте request только по отдельному действию пользователя.
+// In the UI, request a change only in response to an explicit user action.
 if (system.snapshot().capabilities.volume?.writable) {
   await system.request({ key: 'volume', value: 35 })
 }
 
-// Только для тестов. Имитация потери данных при переключении выхода.
+// Test only. Simulate missing values while the output changes.
 simulator.publish({ ...simulator.snapshot(), values: {} })
 stop()
 system.disconnect()
 ```
 
-`snapshot()` возвращает последний неизменяемый снимок. `subscribe(fn)` сразу передаёт его слушателю и возвращает функцию отписки. Каждое обновление заменяет снимок полностью. При отключении `connected` становится `false`, значения и возможности очищаются. Для нового соединения создайте новый экземпляр.
+`snapshot()` returns the latest immutable snapshot. `subscribe(fn)` immediately calls the listener with that snapshot and returns an unsubscribe function. Each update replaces the entire snapshot. Disconnecting sets `connected` to `false` and clears values and capabilities. Create a fresh instance for another session.
 
-## Возможности
+## Interpret capabilities
 
-Отсутствующий ключ в `capabilities` означает отсутствие поддержки. Если ключ присутствует, но в `values` его нет, значение неизвестно. **Нулевая громкость известна и допустима.** Значения симулятора служат только тестовыми примерами.
+A missing key in `capabilities` means the adapter does not support the feature. A supported key missing from `values` has an unknown value. **Zero volume is a valid, known value.** Simulator values are test data.
 
-| Ключ | Смысл | Допустимая запись при `writable: true` |
+| Key | Meaning | Allowed request when `writable: true` |
 | --- | --- | --- |
-| `output` | Выход воспроизведения ОС, отдельно от выбора гнезда G6 | Строковый ID из `options` |
-| `volume` | Системная громкость выбранного выхода | Конечное число от 0 до 100 в процентах |
-| `sampleRate` | Частота дискретизации, Гц | Положительное целое число из `options` |
-| `clockSource` | Источник тактового сигнала | Строковый ID из `options` |
+| `output` | OS playback endpoint, independent of the G6 jack | String ID in `options` |
+| `volume` | System volume for the selected output | Finite percentage from 0 to 100 |
+| `sampleRate` | Sample rate in Hz | Positive safe integer in `options` |
+| `clockSource` | Audio clock source | String ID in `options` |
 
-Идентификаторы имеют смысл только внутри текущего подключения. Храните их отдельно от переносимых профилей. При смене выхода заново читайте возможности. Не применяйте прежнюю громкость автоматически.
+IDs are valid only for the current connection. Keep them out of portable presets. After switching output, read capabilities again and leave the new volume untouched until the user requests a change.
 
-## Контракт для автора адаптера
+## Implement an adapter
 
-Передайте доверенный объект `SystemAdapterV1` явно в `connectSystem` при сборке приложения. Поддерживается только `version: 1`. Этот интерфейс не даёт странице дополнительных разрешений ОС.
+In a custom build, pass a trusted `SystemAdapterV1` object explicitly to `connectSystem`. Only `version: 1` is supported. The interface grants the page no additional OS permissions.
 
-1. `snapshot()` синхронно возвращает полный неизменяемый снимок. При изменении данных создавайте новый объект.
-2. `onChange(notify)` подписывает клиента и возвращает функцию отписки. Обновите снимок до вызова `notify()`. Сообщайте о внешних изменениях, потере разрешений и отключении.
-3. `set({key, value})` выполняет одно разрешённое действие. Повторно проверьте доступ и цель непосредственно перед изменением. Обновите снимок по результату чтения из ОС до выполнения обещания. При ошибке отклоните запрос. Не повторяйте его автоматически.
-4. `disconnect()` освобождает ресурсы. Завершите ожидающие операции при разрыве связи.
+1. `snapshot()` synchronously returns a complete immutable snapshot. Create a new object whenever state changes.
+2. `onChange(notify)` registers a listener and returns an unsubscribe function. Update the snapshot before calling `notify()`. Report external changes, permission loss and disconnection.
+3. `set({key, value})` performs one authorized operation. Recheck permissions and the target just before changing it. Read the actual state from the OS and update the snapshot before resolving. Reject failures without automatic retries.
+4. `disconnect()` releases resources. Settle outstanding operations when the connection closes.
 
-Клиент отклоняет неподходящую версию и неполный интерфейс (`version`, `adapter`), неподдерживаемую запись (`unsupported`), неверные данные (`invalid`), параллельный запрос (`busy`) и работу после отключения (`disconnected`). Если итоговое значение отсутствует или отличается от запрошенного, клиент возвращает ошибку `unconfirmed`. Покажите фактический снимок, поскольку операция могла изменить состояние частично. Проверяйте `SystemError.code` и отдельно обрабатывайте ошибки самого адаптера.
+Check `SystemError.code` and handle errors thrown by the adapter separately.
 
-Запуск [тестов](../src/os/os.test.ts) из корня проекта выполняется командой `npm test -- src/os`.
+| Code | Meaning |
+| --- | --- |
+| `version`, `adapter` | Unsupported version or incomplete adapter interface |
+| `unsupported`, `invalid` | Unavailable write or invalid request |
+| `busy`, `disconnected` | Another operation is pending or the session ended |
+| `unconfirmed` | The final readback was missing or differed from the request. Show the latest snapshot because the operation may have partially succeeded. |
+
+Run `npm test -- src/os` from the repository root.

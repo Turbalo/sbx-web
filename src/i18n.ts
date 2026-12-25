@@ -1,10 +1,19 @@
-export type Language = 'en' | 'ru'
+export const languages = {
+  en:'English', de:'Deutsch', es:'Español', fr:'Français',
+  'pt-BR':'Português (Brasil)', ru:'Русский', 'zh-CN':'简体中文',
+} as const
+export type Language = keyof typeof languages
+const locales:Record<Language,string> = {
+  en:'en-US', de:'de-DE', es:'es-ES', fr:'fr-FR', 'pt-BR':'pt-BR', ru:'ru-RU', 'zh-CN':'zh-CN',
+}
+const catalogs=import.meta.glob<Record<string,string>>('./locales/*.json',{eager:true,import:'default'})
 const storageKey = 'sbx-web:language:v1'
 
 function savedLanguage(): Language {
   if (typeof window === 'undefined') return 'en'
   try {
-    return window.localStorage.getItem(storageKey) === 'ru' ? 'ru' : 'en'
+    const value=window.localStorage.getItem(storageKey)
+    return value && Object.hasOwn(languages,value) ? value as Language : 'en'
   } catch {
     return 'en'
   }
@@ -12,8 +21,15 @@ function savedLanguage(): Language {
 
 let current = savedLanguage()
 export const language = () => current
-export const locale = () => current === 'ru' ? 'ru-RU' : 'en-US'
-export const t = (en: string, ru: string) => current === 'ru' ? ru : en
+export const locale = () => locales[current]
+
+// Only application messages are translated. Interpolate once, after lookup, so
+// literal braces, dollar signs and markup in a user's preset name stay intact.
+export function t(en:string, ru:string, ...args:(number|string)[]) {
+  const catalog=catalogs['./locales/'+current+'.json']
+  const template=current==='ru' ? ru : catalog && Object.hasOwn(catalog,en) ? catalog[en] : en
+  return args.length ? template.replace(/\{(\d+)\}/g,(token,i)=>String(args[Number(i)]??token)) : template
+}
 
 // Module-level labels must remain live when the language changes mid-session.
 export function localized<T extends Record<string, string>>(en: T, ru: Record<keyof T, string>): T {

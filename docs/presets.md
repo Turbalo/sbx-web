@@ -1,82 +1,93 @@
-# Перенос пресетов Sound BlasterX G6
+# Moving Sound BlasterX G6 presets
 
-## Как перенести данные из Windows
+English · [Русский](presets-ru.md) · [Library schema](sbx-library.schema.json)
 
-В папке проекта запустите команду в PowerShell с Python 3.10 или новее. Для каждой копии выберите новое имя. Скрипт работает локально, читает файлы и проверяет результат записи. Карта может быть отключена.
+SBX Web includes 34 Creative playback EQ curves, 22 SBX profiles, 11 microphone EQ curves and eight SBX Web examples. Import your own settings to carry over edits, saved selections or additional profiles.
+
+## Move an existing library
+
+1. On the source computer, select **Presets → Export → Download JSON**. Keep the file private.
+2. On the target computer, choose **Presets → Import → Choose files**. Select the exported file, check the preview and click **Save library**. The archive supplies its own source labels.
+3. Check headphones and speakers separately. Importing files leaves the G6 unchanged. **Selecting a preset can write to a connected card immediately.** To review changes first, switch **Write** to **Manual**.
+
+The library lives in IndexedDB for your browser profile and the site's origin (scheme, host and port). Tabs at that origin in the same profile share the library. Other computers, profiles and origins need a separate import. Keep a backup before clearing site data. **Device → JSON snapshot** records hardware values for diagnostics. Use **Presets → Export** for a portable library including your web presets.
+
+**Keep archives private.** Original Creative files may contain names, author fields and local paths. The archive also contains selected application settings. Base64 is reversible. Anyone with the file can read these data. Keep it outside the project, web root and public bug reports.
+
+## Collect Sound Blaster Command settings on Windows
+
+With the source repository and Python 3.10 or later, run this command in PowerShell from the project root. Choose a new filename for each backup. The script reads local files and verifies its output. The G6 can be disconnected.
 
 ```powershell
 python scripts/collect-presets.py --output "$env:LOCALAPPDATA\SBX-Web\G6-backup.json" --preview "$env:LOCALAPPDATA\SBX-Web\G6-preview.json"
 ```
 
-1. Перенесите **G6-backup.json** на Linux и импортируйте его как один файл в библиотеку SBX Web. Выбор источника в интерфейсе для архива не важен. Приложение использует пометки внутри файла.
-2. Проверьте отдельные настройки колонок и наушников. Открытие архива само по себе ничего не записывает в карту. Сохранённый в Command выбор и текущее состояние устройства могут различаться.
-3. Сохраните исходную копию отдельно. Загруженная библиотека хранится в IndexedDB конкретного браузера и адреса. После смены порта, профиля браузера или очистки данных сайта потребуется повторный импорт. Экспорт библиотеки включает созданные в веб-приложении пресеты.
+Transfer **G6-backup.json** privately and import it as a single file using the steps above. Keep an independent copy. Command's saved selection can differ from the card's current state.
 
-**Архив приватный.** В нём остались исходные имена, поля авторства, пути из JSON Creative и отдельные значения из настроек программы. Base64 не скрывает данные. Не публикуйте архив и не кладите его в репозиторий.
+The optional `--preview` creates a reduced file for local development. It retains preset names and values, removes paths and author details, and replaces IDs with aliases. It cannot restore the full library. The Windows Vite development server can load `%LOCALAPPDATA%\SBX-Web\G6-preview.json` on the same computer. The production build and portable ZIP omit this preview and its development endpoint.
 
-Параметр `--preview` необязателен. Локальный сервер разработки может открыть G6-preview.json на этом компьютере. В уменьшенной копии есть названия и параметры пресетов. Пути и сведения об авторах исключены, идентификаторы заменены псевдонимами. Эта копия не подходит для полного восстановления. Файл не встраивается в production-сборку.
+### Multiple installations or manual imports
 
-### Если обнаружены несколько установок
+When several versions or folders match, pass the source explicitly.
 
-При нескольких каталогах или версиях скрипт просит выбрать источник явно. Укажите путь к нужной папке G6 или конкретному файлу.
-
-| Аргумент | Источник |
+| Argument | Source |
 | --- | --- |
 | `--factory` | `%ProgramData%\Creative\SBCommand\Product\G6` |
 | `--local` | `%LOCALAPPDATA%\Creative\<GUID>\Product\G6` |
-| `--config` | `%LOCALAPPDATA%\Creative_Technology_Ltd\Creative.SBCommand.exe_Url_*\<версия>\user.config` |
+| `--config` | `%LOCALAPPDATA%\Creative_Technology_Ltd\Creative.SBCommand.exe_Url_*\<version>\user.config` |
 
-При ручном импорте загружайте заводские и рабочие файлы отдельно, с правильным источником. Совпадающие ID обычны. В частности, рабочий пресет Flat может содержать изменённые значения. Для полного переноса удобнее скрипт. Приложение также принимает отдельные JSON и `user.config` в UTF-8.
+For manual import, load factory and working files separately with the appropriate source. The same ID can occur in both sets. For example, the working copy of Flat may have edited values. Individual JSON files and UTF-8 `user.config` are also supported.
 
-## Что сохраняется
+## What the library preserves
 
-| Часть | Содержимое и применение |
+| Source | Contents and use |
 | --- | --- |
-| `Profiles/*.json` | SBX, пять эффектов, Scout и связанные состояния. Тип выхода 0 означает наушники, 1 означает колонки. Для управления уровни преобразуются в целые проценты. |
-| `Presets/EQ/*.json` | PreAmp и десять полос в дБ для обеих веток. Полосы сопоставляются по частоте, включая 31 и 62 Гц. Сохраняется исходная дробная точность. |
-| `Profiles/Lighting/*.json` | RGB, скорость, режим и группы цветов в исходнике. В доступные параметры устройства проецируется первый цвет при его наличии. |
-| `PresetConfig.json` | VoiceFX, VoiceEq и Eax3. Для VoiceFX проверяется разрешённая группа из восьми коэффициентов. В VoiceEq учитываются только известные частоты. В Preset4 обнаружена полоса 5000 Гц вместо 500 Гц, поэтому при его применении усиление 500 Гц остаётся прежним. Eax3 сохраняется без управления эффектом. |
-| `SpeakerEqConfigs/*.cfg` | Байты заводских файлов компенсации, без исполнения или преобразования. |
-| `user.config` | Только разрешённые настройки G6 и общие поля пресетов. Сюда входят выборы HP/SP, синхронизация, маски каналов, история эффектов и отдельные значения подсветки. Бинарные поля .NET сохраняются строками. Аккаунт, токены, история обновлений и сам XML не копируются. |
+| `Profiles/*.json` | SBX, five effects, Scout and related settings. Command output type 0 means headphones and 1 means speakers. The app converts effect levels to integer percentages for control. |
+| `Presets/EQ/*.json` | PreAmp and ten gains in dB for each output. The importer matches bands by frequency, including 31 and 62 Hz. The source retains its original decimal precision. |
+| `Profiles/Lighting/*.json` | RGB, speed, mode and color groups in the original file. The panel uses the first color when available. |
+| `PresetConfig.json` | VoiceFX, VoiceEq and Eax3. VoiceFX requires a supported group of eight coefficients. VoiceEq uses recognized frequencies only. Eax3 is archived without enabling the effect. |
+| `SpeakerEqConfigs/*.cfg` | Original compensation file bytes, preserved without execution or conversion. |
+| `user.config` | Only selected G6 and common preset fields, including HP/SP selections, sync, channel masks, effect history and certain lighting settings. .NET binary fields remain strings. The collector excludes the XML itself, account details, tokens and update history. |
 
-Файлы программы, прошивки и драйверы не входят в архив. Сохранность исходных файлов и поддержка их функций на карте проверяются отдельно. Общая схема покрывает проверенную установку Command 3.4.98.0. Для других вариантов формата при ошибке проверки сохраните исходник.
+The archive excludes program binaries, firmware and drivers. Preserving original bytes and reproducing the effects on hardware are separate checks. The format was tested against Command 3.4.98.0. Keep originals if another version fails validation.
 
-### Особенность микрофонного Preset4
+### Gain controls and microphone Preset 4
 
-В `PresetConfig.json` программы Command пятая пара Preset4 задаёт 5000 Гц и +4 дБ. В остальных десяти пресетах на этой позиции стоит 500 Гц. В отдельном комплекте SoundCore `%PUBLIC%\Documents\Creative\KsMalc\VID_041E&PID_3256_Recording.xml` версии 4.2 у MicEQ «Preset 04» те же восемь значений по порядку, включая +4 дБ для `ParamId=6`. В XML указаны номера параметров без частот.
+Both EQs use **0.1 dB** increments for manual edits. Select a frequency and click **−** or **+** for a single step. The microphone EQ provides an interactive graph and eight vertical sliders. Its labels follow the factory VoiceEq presets, at 31, 62, 125, 250, 500 Hz, 1, 2 and 4 kHz. Their correspondence to physical DSP registers is unverified.
 
-Это согласуется с возможной опечаткой, но привязку +4 дБ к 500 Гц из этих файлов подтвердить нельзя. При импорте Preset4 сохраняются все байты JSON. При выборе этого пресета создаются только семь командных значений для известных частот. Пятая полоса не передаётся в карту. XML служит для сверки и в архив не включается.
+In Command's `PresetConfig.json`, the fifth pair of Preset 4 is 5000 Hz at +4 dB. The other ten presets use 500 Hz at this position. In SoundCore 4.2, `%PUBLIC%\Documents\Creative\KsMalc\VID_041E&PID_3256_Recording.xml` lists the same eight values in order for MicEQ “Preset 04”, including +4 dB at `ParamId=6`. The XML provides parameter IDs alone.
 
-## Формат и правила объединения
+The difference might be a typo. These sources cannot establish that +4 dB belongs to 500 Hz. The archive preserves the complete JSON file. Applying Preset 4 sends only the seven recognized bands and leaves the fifth unchanged. The XML served as a cross-check and is excluded from the archive.
 
-Контейнер JSON версии 1 имеет `format: "sbx-library"`, флаг `preview`, список `files`, словарь `settings` и список `users`. У каждого исходного файла есть `origin` (`factory` или `local`), относительный `path`, исходные байты `data` в Base64 и `sha256` в hex. Контрольная сумма выявляет искажение данных. Для оригиналов полностью сохраняются BOM, переносы строк, неизвестные поля, порядок и точность чисел в исходном тексте.
+## File format and merging
 
-При поиске сохранённого выбора сначала проверяется нужный выход, затем общий выбор. Рабочая копия имеет приоритет над заводской. Поиск учитывает только основные версии. Полная библиотека заменяет данные предварительного просмотра вместе с их историей, сохраняя веб-пресеты и все их версии. Импорт предварительного просмотра поверх оригиналов заблокирован.
+The version 1 JSON container has `format: "sbx-library"`, a `preview` flag, `files`, a `settings` map and a `users` list. Each source file has an `origin` (`factory` or `local`), a relative `path`, original bytes as Base64 `data` and a hexadecimal `sha256` digest for detecting corruption. Original files retain byte-order marks, line endings, unknown fields, ordering and numeric precision.
 
-### Что происходит при совпадении имён
+Saved selection lookup checks the chosen output and then the common selection. The working copy takes precedence over the factory copy. Lookup considers current versions only. A full library replaces preview files and their history while retaining web presets and all their revisions. A preview cannot overwrite originals.
 
-Веб-панель открывает библиотеку через `openLibrary()`. Сохранение проверяет версию в той же транзакции IndexedDB. Если вторая вкладка уже сохранила изменения, первая получит предупреждение, а новая версия останется на месте. Сохраните нужные значения черновика отдельно перед перезагрузкой вкладки.
+### Conflicts and history
 
-Если совпадают источник и относительный путь без учёта регистра, последняя импортированная версия становится основной. При совпадении байтов дубль не создаётся. При любом изменении байтов, даже только в пробелах или неизвестном поле, предыдущий файл сохраняется целиком с исходным путём и хешем. В списке такой пресет получает отдельный ID и пометку «прежняя версия» с началом SHA-256. Одинаковые имена у заводского и рабочего пресетов не вызывают конфликт.
+- **Concurrent tabs.** The panel opens the library with `openLibrary()`. Saving checks its revision in the same IndexedDB transaction. If another tab has saved a newer revision, the stale tab receives a warning and the newer version survives. Preserve any draft values you need before reloading.
+- **Creative files.** Identity combines source and case-insensitive relative path. The latest import becomes current. Identical bytes produce no duplicate. Any byte change, including whitespace or an unknown field, retains the entire earlier file with its original path and digest. Earlier presets receive distinct IDs and a label with a SHA-256 prefix. Matching factory and working filenames coexist.
+- **Web presets.** Identity is the preset ID. A change to its name, kind or either output keeps both versions. Reordering parameter keys produces no duplicate. Only web presets can be deleted. Deleting a current preset promotes its latest saved revision if available.
+- **Restore.** `restoreVersion(library, id)` in `src/library/index.ts` takes a historical ID from `listPresets`. It validates the data again, promotes the selected revision and moves the previous current version into history. Restoring an entry from `PresetConfig.json` restores the **whole file**, including adjacent presets. Persist the returned library with `saveLibrary`. Restoring a version leaves the Creative files and G6 untouched.
 
-Веб-пресеты сравниваются по ID. Если изменились название, тип или настройки одного из выходов, в библиотеке остаются обе версии. Перестановка полей в параметрах веб-пресета не создаёт дубль. Удаление доступно только для веб-пресетов. Если удалить основную запись с историей, её место займёт последняя сохранённая версия.
+Exports may include `history`. Each entry in `history.files` uses the same format as `files`. A `history.users` entry contains `preset` and `sha256`. The web preset digest covers the UTF-8 encoding of `JSON.stringify([id, name, kind, headphones, speakers])`, with each output represented as an array of key/value pairs sorted by key. A revision requires a current entry. Version 1 archives without history remain valid.
 
-Экспорт сохраняет историю в необязательном объекте `history`. В `history.files` лежат файлы в том же формате, что и в `files`. В `history.users` каждая запись содержит `preset` и `sha256`. Хеш веб-пресета вычисляется по UTF-8 представлению `JSON.stringify([id, name, kind, headphones, speakers])`, где последние два элемента представлены массивами пар «ключ, значение» в порядке сортировки ключей. Версии без основной записи отклоняются. Архивы v1 без истории поддерживаются.
+See the [JSON schema](sbx-library.schema.json). Each original file is limited to 4 MiB. Including history, the library accepts up to 4,096 files, 32 MiB of original data and 4,096 web presets. The importer checks paths, digests, model, structure and value ranges before saving. A damaged import leaves the current library intact.
 
-Метод `restoreVersion(library, id)` в `src/library/index.ts` принимает ID исторической записи из `listPresets`, повторно проверяет данные и делает версию основной. В результате прежняя основная версия доступна в истории. Для общего `PresetConfig.json` восстанавливается весь файл, включая соседние пресеты. Метод возвращает новую библиотеку, её можно сохранить через `saveLibrary`. Он не меняет файлы Creative и не отправляет команды карте.
-
-Структура контейнера для разработчиков описана в `docs/sbx-library.schema.json` проекта. Размер исходного файла ограничен 4 МиБ. Вместе с историей допускается до 4096 файлов, 32 МиБ исходных данных и 4096 веб-пресетов. На входе проверяются пути, контрольные суммы, модель, структура и диапазоны. Повреждённый набор не заменяет существующую библиотеку.
-
-## Проверка
+## Verify from the source repository
 
 ```powershell
 npm test -- src/library
 ```
 
-Для сверки именно с установленным Command можно явно включить дополнительный тест. Он повторно собирает архив во временном каталоге, сверяет все файлы по байтам и SHA-256, проверяет ссылки на выбранные профили и повторный импорт. Реальные данные в проект не записываются.
+The optional Windows integration test collects a fresh archive in a temporary directory, compares bytes and SHA-256 digests, checks references to selected profiles and reimports the result. It requires a local Command installation. It writes no personal files to the project.
 
 ```powershell
 $env:SBX_TEST_LOCAL = '1'
-npm test -- src/library
-Remove-Item Env:SBX_TEST_LOCAL
+try { npm test -- src/library }
+finally { Remove-Item Env:SBX_TEST_LOCAL }
 ```
+
+For the separate browser round trip, run `npm run build` and then `npm run test:browser` with `SBX_TEST_LOCAL=1` and a private `%LOCALAPPDATA%\SBX-Web\G6-backup.json`. The reference installation of Command 3.4.98.00 with driver 1.16.4.26 yielded 159 files and 27 settings. Counts vary by installation. One file may hold many presets or only metadata.

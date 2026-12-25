@@ -467,11 +467,11 @@ describe('WebHID с реальным WASM и имитацией G6', () => {
   it('не допускает одновременные операции и подтверждает запись повторным чтением', async () => {
     const { device, api, card } = rig()
     await device.connect(false)
-    const batch = device.apply({ eq31: 4.5, eq62: -1.25 })
+    const batch = device.apply({ eq31: 4.1, eq62: -1.25 })
     await expect(device.apply({ eq31: 1 })).rejects.toThrow(/previous operation/)
     await batch
     expect(card.writes.map(report => report[5])).toEqual([11, 12])
-    expect(api.snapshot().values).toMatchObject({ eq31: 4.5, eq62: -1.25 })
+    expect(api.snapshot().values).toMatchObject({ eq31: 4.1, eq62: -1.25 })
     // Initial scan, two preflight GETs, two confirmations, a new check of the
     // second field between SETs, and a final read of both destination values.
     expect(card.queries.filter(id => id === 0x11)).toHaveLength(3 + voiceKeys.length + 1 + 2 + 2 + 1 + 2)

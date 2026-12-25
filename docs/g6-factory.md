@@ -14,15 +14,17 @@ Eight additional presets belong to SBX Web. The existing 18 Voice Morph choices 
 
 ## Curve versus band
 
-![G6 microphone EQ with a preset curve on the left and eight manual bands on the right](microphone-eq.png)
+![G6 microphone EQ with a preset curve and eight gain controls](microphone-eq.png)
 
-A **curve** connects gain settings across the eight microphone bands. A **band** is one frequency range. Positive gain boosts that range, negative gain attenuates it and 0 dB is neutral. Choosing a curve replaces its recognized gains. Moving one slider preserves the other seven. The chart displays settings, not a live audio spectrum.
+A **curve** connects gain settings across the eight microphone bands. A **band** is one frequency range. Positive gain boosts that range, negative gain attenuates it and 0 dB is neutral. Choosing a curve replaces its recognized gains. Drag a point on the interactive graph or move its vertical slider to adjust one band and preserve the other seven. The graph shows gain settings. For precise edits in either EQ, select a frequency and use **−** or **+** to adjust its gain by **0.1 dB** per click.
+
+The microphone labels **31, 62, 125, 250, 500 Hz, 1, 2 and 4 kHz** follow the factory VoiceEq presets. The [G6 protocol](../protocol/README.md) exposes eight registers. Their physical frequency response and the correspondence between frequencies and register addresses still need independent verification.
 
 The fifth frequency in VoiceEq Preset 4 is listed as 5000 Hz, while the other presets use 500 Hz. The projection leaves this band undefined and identifies the curve as **7/8**. Test by choosing Preset 1, then Preset 4. The second band should move to −5 dB while the fifth remains at +3 dB. A different starting value on band 5 must also survive.
 
 ## Verification for contributors
 
 - Run `npm test -- src/g6-factory.test.ts` for count, identity, range, output selection and simulator checks. Run `npm run build` followed by `npm run test:browser` for an isolated browser test with a fake HID bus.
-- With an existing local G6 installation and a private backup, the optional Windows test in [library.test.ts](../src/library/library.test.ts) compares both branches of every built-in Creative profile with the independent import parser. Set `SBX_TEST_LOCAL=1` for this local test only. Do not commit its inputs.
+- With an existing G6 installation, the optional Windows test in [library.test.ts](../src/library/library.test.ts) collects a temporary backup and compares both branches of every built-in Creative profile with the independent import parser. Set `SBX_TEST_LOCAL=1` for this local test only. Do not commit its inputs.
 - Keep the model, kind and preset ID together. A name or a matching gain vector is insufficient. Several speaker profiles share a flat curve. Imported factory settings supersede identical built-ins in the picker only when their identity and both output branches match. The imported files remain in the private archive.
 - When contributing new settings, document the product module version, units, omitted fields and missing bands. Verify a reversible change with the owner of the hardware before claiming physical support. Compare readback independently of the UI.

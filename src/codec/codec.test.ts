@@ -100,6 +100,21 @@ describe('G6 WebAssembly codec', () => {
     expect(codec.decode(packet('5a 11 08 01 00 ' + payload))).toEqual({ values: { [key]: value } })
   })
 
+  it('round-trips every 0.1 dB step for playback EQ, preamp and microphone EQ', () => {
+    const gains = keys.filter(key => key === 'preamp' || /^(eq|micBand)\d+$/.test(key))
+    expect(gains).toHaveLength(19)
+    for (const key of gains) {
+      for (let n = -120; n <= 120; ++n) {
+        const value = n / 10
+        const [report] = codec.write(key, value)
+        expect(new DataView(report.buffer, report.byteOffset).getFloat32(6, true)).toBe(Math.fround(value))
+        const reply = new Uint8Array(64)
+        reply.set([0x5a, 0x11, 8, 1, 0, ...report.subarray(4, 10)])
+        expect(codec.decode(reply).values?.[key]).toBe(value)
+      }
+    }
+  })
+
   const other: [Key, number, string, string, string][] = [
     ['output', 4, '2c 01 01', '2c 05 00 04', '2c 05 01 04'],
     ['output', 2, '2c 01 01', '2c 05 00 02', '2c 05 01 02'],

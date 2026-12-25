@@ -1,6 +1,6 @@
 # Sound BlasterX G6 on Linux
 
-[Open SBX Web](https://sbx-web.pages.dev/) · [Подробная инструкция на русском](linux.md)
+[Open SBX Web](https://sbx-web.pages.dev/) · [Full Ubuntu and GNOME guide](linux.md) · [Подробная инструкция на русском](linux-ru.md)
 
 Start with one G6 in a local desktop session. Try desktop Chrome or another Chromium build with WebHID and Web Locks. Use a top-level HTTPS or loopback page. No local server is needed for the hosted app.
 
@@ -9,7 +9,7 @@ The OS handles audio playback. The browser uses a separate USB HID interface. Le
 ## Try connecting first
 
 1. Close other apps controlling the G6 and select **Connect G6**. Grant access only to the G6 on the site you intended to open.
-2. Open **Device** and check the firmware and values. Settings are read on connect. **Live writes are enabled by default.** Turn off **Apply instantly** to review edits before sending them. Selecting **EN** or **RU** only changes the UI.
+2. Open **Device** and check the firmware and values. Settings are read on connect. **Live writes are enabled by default.** Turn off **Apply instantly** to review edits before sending them. Changing the interface language leaves the device settings untouched.
 3. If your card opens and reports values, skip the permission changes below. If it is missing or cannot be opened, check the USB connection, browser package and file permissions.
 
 ## Find the control interface

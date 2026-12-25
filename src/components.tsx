@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode, type CSSProperties } from 'react'
 import {ChevronDown, X} from 'lucide-react'
 import {t} from './i18n'
+import {fmt} from './presets'
 export function IconButton({children, title, onClick, disabled, className=''}:{children:ReactNode,title:string,onClick:()=>void,disabled?:boolean,className?:string}) {
   return <button type="button" className={'icon-btn '+className} aria-label={title} title={title} onClick={onClick} disabled={disabled}>{children}</button>
 }
@@ -23,7 +24,7 @@ export function Select({name,value,options,disabled,disabledValue,onChange}:{nam
   </select><ChevronDown/></div>
 }
 export function Slider({name,value,onChange,disabled,min=0,max=100,step=1,unit='%'}:{name:string,value?:number,onChange:(n:number)=>void,disabled:boolean,min?:number,max?:number,step?:number,unit?:string}){
-  const reading=value==null?null:value+(unit==='%'?t('%',' %'):' '+unit)
+  const reading=value==null?null:fmt(value)+(unit==='%'?t('%',' %'):' '+unit)
   return <div className="range"><input aria-label={name} aria-valuetext={reading??t('Unknown','Неизвестно')} type="range" min={min} max={max} step={step} disabled={disabled||value==null}
     style={{'--fill':100*((value??min)-min)/(max-min)+'%'} as CSSProperties} value={value??min} onChange={e=>onChange(Number(e.target.value))}/>
     <span>{reading??'—'}</span></div>

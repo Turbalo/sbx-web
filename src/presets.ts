@@ -1,10 +1,18 @@
 import type {Key, Params, Preset, Values} from './contracts'
 import {acousticEngine, displayNames, microphoneEq, playbackEq} from './g6-factory'
-import {localized, t} from './i18n'
+import {locale, localized, t} from './i18n'
 
 export const hz=[31,62,125,250,500,1000,2000,4000,8000,16000] as const
 export const eqKeys=hz.map(n=>`eq${n}` as const)
 export const bands=[...eqKeys,'preamp'] as const
+// The step applies to manual edits only. Never quantize imported or read-back gains.
+export const gainStep=0.1
+export function dragGain(initial:number,delta:number) {
+  if(Math.abs(delta)<gainStep/2)return initial
+  const scale=1/gainStep
+  const n=Math.min(12,Math.max(-12,initial+delta))
+  return Math.sign(n)*Math.round(Math.abs(n)*scale)/scale || 0
+}
 export const effects=['surround','crystalizer','bass','smartVolume','dialog'] as const
 export const sbxKeys=['sbx','scout',...effects,...effects.map(k=>`${k}Level` as const),'smartVolumeMode'] as const
 export const label=localized<Record<Key,string>>({
@@ -36,8 +44,20 @@ export const label=localized<Record<Key,string>>({
   echoCancellation:'Эхоподавление',decoder:'Режим декодера',filter:'Фильтр ЦАП',lighting:'Подсветка логотипа',ring:'Подсветка кольца',
   color:'Цвет логотипа',virtualization:'Виртуализация на Line Out',voiceMorph:'Изменение голоса',
 })
-export const fmt=(n:number)=>String(Number(n.toFixed(2))).replace('.',t('.',','))
-export const db=(n:number)=> (n>0?'+':'')+fmt(n)
+const formats = new Map<string,Intl.NumberFormat>()
+export function fmt(n:number) {
+  const key=locale()
+  let formatter=formats.get(key)
+  if(!formatter){
+    formatter=new Intl.NumberFormat(key,{useGrouping:false,maximumFractionDigits:2})
+    formats.set(key,formatter)
+  }
+  return formatter.format(Math.abs(n)<0.005?0:n)
+}
+export function db(n:number) {
+  const value=fmt(n)
+  return n>0 && value!=='0' ? '+'+value : value
+}
 export const freq=(n:number)=>n>=1000?n/1000+'k':String(n)
 export const eqParams=(values:number[],preamp=0):Params=>({...Object.fromEntries(eqKeys.map((k,i)=>[k,values[i]])),preamp})
 function factory(name:string, id:string, profile:Params, kind:Preset['kind']='eq'):Preset {
@@ -110,7 +130,7 @@ const builtinNames = new Map([
 export function presetName(p:Preset):string {
   const ref=creativeReference(p)
   if(ref){
-    if(isMicCurve(ref))return t(ref.name,ref.name.replace('Preset ','Пресет '))
+    if(isMicCurve(ref))return ref.name.replace(/^Preset /,t('Preset ','Пресет '))
     return t(ref.name,displayNames[ref.id.split('-').at(-1)!]?.[1]??ref.name)
   }
   const english=p.source==='factory' ? builtinNames.get(p.id) : undefined

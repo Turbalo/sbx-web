@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "SBX Web — библиотека G6 v1",
-  "description": "Схема экспортируемого файла. Приложение дополнительно проверяет ограничения размера, SHA-256, целостность истории, параметры устройства и поддерживаемые группы VoiceFX.",
+  "title": "SBX Web G6 library v1",
+  "description": "Schema for exported libraries. The app also checks size limits, SHA-256 digests, history consistency, device settings and supported VoiceFX parameter groups.",
   "type": "object",
   "additionalProperties": false,
   "required": [

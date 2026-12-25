@@ -1,5 +1,6 @@
 import { useRef, useState, type PointerEvent, type CSSProperties } from 'react'
-import { eqKeys, label, hz, freq, db } from './presets'
+import { eqKeys, label, hz, freq, db, gainStep, dragGain } from './presets'
+import {FineGain} from './FineGain'
 import type {Params, Values} from './contracts'
 import {t} from './i18n'
 
@@ -26,9 +27,9 @@ interface Props {
   allowed:(k:Field)=>boolean
   muted:boolean
 }
-const round=(n:number)=>Math.min(12,Math.max(-12,Math.round(n*2)/2))
 export function Equalizer({values,set,allowed,muted}:Props){
   const [active,highlight]=useState(-1)
+  const [selected,select]=useState<Field>('eq31')
   const drag=useRef<{id:number,band:number,y:number,value:number}|null>(null)
   const graph=useRef<HTMLDivElement>(null)
   const unit=t('dB','дБ')
@@ -40,6 +41,7 @@ export function Equalizer({values,set,allowed,muted}:Props){
     if(!e.isPrimary||e.button!==0||drag.current||value==null||!allowed(eqKeys[band]))return
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current={id:e.pointerId,band,y:e.clientY,value}
+    select(eqKeys[band])
     highlight(band)
   }
   function move(e:PointerEvent){
@@ -47,7 +49,7 @@ export function Equalizer({values,set,allowed,muted}:Props){
     if(!start||start.id!==e.pointerId||!allowed(eqKeys[start.band]))return
     // Keep the initial offset when the finger lands off-centre on a point.
     const delta=(start.y-e.clientY)*24/graph.current!.getBoundingClientRect().height
-    const next=Math.abs(delta)<.25?start.value:round(start.value+delta)
+    const next=dragGain(start.value,delta)
     if(bands[start.band]!==next)set(eqKeys[start.band],next)
   }
   function stop(e:PointerEvent){
@@ -59,16 +61,16 @@ export function Equalizer({values,set,allowed,muted}:Props){
     const v=values[key]
     const gain=v==null?'—':db(v)
     const percentage=100*((v??0)+12)/24
-    return <div className={'fader '+(active===idx?'active':'')} key={key}
+    return <div className={'fader '+(active===idx?'active':'')} key={key} data-selected={selected===key}
       onMouseEnter={()=>highlight(idx)} onMouseLeave={()=>highlight(-1)}>
       <div className="fader-track" style={{'--level':percentage+'%','--bar':Math.abs(percentage-50)+'%'} as CSSProperties}>
         <div className="rail"><i/></div><div className="knob"><b/></div>
-        <input type="range" min="-12" max="12" step="0.5" value={v??0} disabled={!allowed(key)}
-          onFocus={()=>highlight(idx)} onBlur={()=>highlight(-1)} aria-label={label[key]}
+        <input type="range" min="-12" max="12" step={gainStep} value={v??0} disabled={!allowed(key)}
+          onPointerDown={()=>select(key)} onFocus={()=>{select(key);highlight(idx)}} onBlur={()=>highlight(-1)} aria-label={label[key]}
           aria-valuetext={v==null?t('Unknown','Неизвестно'):gain+' '+unit}
           onChange={e=>set(key,Number(e.target.value))} onDoubleClick={()=>set(key,0)}/>
       </div>
-      <div className="band-name">{name}</div>
+      <button type="button" className="band-name" onClick={()=>select(key)} aria-pressed={selected===key} aria-label={label[key]}>{name}</button>
       <output className={gain.length>4?'gain precise':'gain'} title={t('Double-click to reset','Двойной щелчок для сброса')} onDoubleClick={()=>allowed(key)&&set(key,0)}>{gain}</output>
     </div>
   }
@@ -100,7 +102,10 @@ export function Equalizer({values,set,allowed,muted}:Props){
         <div className="scale"><span>+12</span><span>0</span><span>−12</span></div>
         {eqKeys.map((k,i)=>fader(k,i,freq(hz[i])))}
       </div>
-      <div className="preamp"><span>Preamp</span>{fader('preamp',10,unit)}</div>
+      <div className="preamp"><span title={label.preamp}>{t('Preamp','Предусил.')}</span>{fader('preamp',10,unit)}</div>
+    </div>
+    <div className="eq-fine"><strong>{label[selected]}</strong>
+      <FineGain name={label[selected]} value={values[selected]} disabled={!allowed(selected)} change={n=>set(selected,n)}/>
     </div>
   </section>
 }
